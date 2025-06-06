@@ -35,7 +35,7 @@ export type TimeTag = {
 
 export type Person = {
     id: PersonID;
-    fullName: string;
+    name: string;
     nickName: string;
 };
 

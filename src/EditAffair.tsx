@@ -3,6 +3,8 @@ import type { Node } from "@xyflow/react";
 import type { Affair, AffairID } from "./types";
 import GlowingBarsLoader from "./GlowingBarsLoader";
 import clsx from "clsx";
+import TagMultiSelect from "./TagMultiSelect";
+import { useData } from "./hooks/DataContext";
 
 export function EditAffair({
     editingAffair,
@@ -12,7 +14,6 @@ export function EditAffair({
     // TODO: updateNode updateNodeData from useReactFlow
     const node = useNodesData<Node<Affair>>(editingAffair || "donotexist");
 
-    // TODO: tag selector component
     return (
         <>
             <div
@@ -22,7 +23,7 @@ export function EditAffair({
                 )}
             >
                 {node ? (
-                    <_EditAffair affair={node.data} />
+                    <EditAffairNotNull affair={node.data} />
                 ) : (
                     <GlowingBarsLoader />
                 )}
@@ -31,14 +32,12 @@ export function EditAffair({
     );
 }
 
-function _EditAffair({ affair }: { affair: Affair }) {
+function EditAffairNotNull({ affair }: { affair: Affair }) {
+    const { persons } = useData();
+
     return (
         <>
-            <h1>编辑事件</h1>
-
-            <div>
-                <h2 className="font-bold">{affair.name}</h2>
-            </div>
+            <h1 className="font-bold text-2xl my-2">{affair.name}</h1>
 
             <div>
                 <h2>详情</h2>
@@ -46,17 +45,26 @@ function _EditAffair({ affair }: { affair: Affair }) {
             </div>
 
             <div>
-                <h2>时间</h2>
+                <h2>准确时间</h2>
                 <div>{affair.preciseTime?.toLocaleDateString()}</div>
                 <div></div>
+            </div>
+
+            <div>
+                <h2>时间段</h2>
             </div>
 
             <div>
                 <h2>地点</h2>
             </div>
 
-            <div>
-                <h2>相关人物</h2>
+            <div className="m-1">
+                <TagMultiSelect
+                    title="相关人物"
+                    selectedTags={Object.values(persons).slice(1)}
+                    availableTags={Object.values(persons)}
+                    onUpdate={(f) => f}
+                />
             </div>
 
             <div>
