@@ -45,7 +45,6 @@ type GraphParam = {
 
 export function Graph({ onNodeSelect }: GraphParam) {
     const { screenToFlowPosition, fitView } = useReactFlow();
-    // const { affairs, relations, addAffair, addRelation } = useData();
 
     const [nodes, setNodes, onNodesChange] = useNodesState<Node<Affair>>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState<Edge<Relation>>([]);
@@ -85,12 +84,6 @@ export function Graph({ onNodeSelect }: GraphParam) {
                 fitView({
                     nodes: [selected],
                     duration: 500,
-                    padding: {
-                        left: 0.4,
-                        right: 0.6,
-                        top: 0.5,
-                        bottom: 0.5,
-                    },
                 });
             } else {
                 onNodeSelect(null);
