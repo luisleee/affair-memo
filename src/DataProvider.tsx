@@ -1,0 +1,28 @@
+import { type ReactNode } from "react";
+import { DataContext } from "./hooks/DataContext";
+import { usePlace } from "./hooks/usePlace";
+import { useMusic } from "./hooks/useMusic";
+import { usePerson } from "./hooks/usePerson";
+import { useTimeTag } from "./hooks/useTimeTag";
+
+export function DataProvider({ children }: { children: ReactNode }) {
+    // TODO: Load from local storage
+
+    const [places, _addPlace, _deletePlace] = usePlace();
+    const [musics, _addMusic, _deleteMusic] = useMusic();
+    const [persons, _addPerson, _deletePerson] = usePerson();
+    const [timeTags, _addTimeTag, _deleteTimeTag] = useTimeTag();
+
+    return (
+        <DataContext.Provider
+            value={{
+                places,
+                musics,
+                persons,
+                timeTags,
+            }}
+        >
+            {children}
+        </DataContext.Provider>
+    );
+}
