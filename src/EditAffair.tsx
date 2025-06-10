@@ -3,12 +3,12 @@ import type { Edge, Node } from "@xyflow/react";
 import type { Affair, AffairID, Relation } from "./types";
 import GlowingBarsLoader from "./GlowingBarsLoader";
 import clsx from "clsx";
-import TagMultiSelect from "./TagMultiSelect";
+import TagMultiSelect from "./components/TagMultiSelect";
 import { useData } from "./hooks/DataContext";
-import { TaggedBox } from "./TaggedBox";
-import { EditableTitle } from "./EditableTitle";
-import { EditableTextArea } from "./EditableTextArea";
-import { DatePicker } from "./DatePicker";
+import { TaggedBox } from "./components/TaggedBox";
+import { EditableTitle } from "./components/EditableTitle";
+import { EditableTextArea } from "./components/EditableTextArea";
+import { DatePicker } from "./components/DatePicker";
 
 export function EditAffair({
     editingAffair,

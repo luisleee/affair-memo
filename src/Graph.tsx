@@ -78,6 +78,7 @@ export function Graph({ onNodeSelect }: GraphParam) {
     const onSelectionChange = useCallback(
         (selection: OnSelectionChangeParams<Node<Affair>, Edge<Relation>>) => {
             // TODO: 为什么删除节点也会触发，且selection.nodes先有一次非空
+            // TODO: 最好平移对了位置
             if (selection.nodes.length) {
                 const selected = selection.nodes[0];
                 onNodeSelect(selected.data);
