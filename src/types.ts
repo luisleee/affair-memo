@@ -3,10 +3,10 @@ export type Affair = {
     name: string;
     desc: string;
     preciseTime?: Date;
-    places: PlaceID[];
-    persons: PersonID[];
-    musics: MusicID[];
-    timeTags: TimeTagID[];
+    placeIds: PlaceID[];
+    personIds: PersonID[];
+    musicIds: MusicID[];
+    timeTagIds: TimeTagID[];
 };
 
 export type Relation = {

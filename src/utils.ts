@@ -4,12 +4,12 @@ import type { Affair, AffairID, Relation, RelationID } from "./types";
 export function emptyAffair(): Affair {
     return {
         id: v1() as AffairID,
-        name: "新事件",
+        name: `事件#${Math.random().toString().slice(2, 6)}`,
         desc: "",
-        places: [],
-        persons: [],
-        musics: [],
-        timeTags: [],
+        placeIds: [],
+        personIds: [],
+        musicIds: [],
+        timeTagIds: [],
     };
 }
 
@@ -18,6 +18,6 @@ export function defaultRelation(source: AffairID, target: AffairID): Relation {
         id: v1() as RelationID,
         source,
         target,
-        type: "trivial"
-    }
+        type: "trivial",
+    };
 }

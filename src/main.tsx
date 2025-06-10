@@ -5,11 +5,14 @@ import "./index.css"; // tailwind after default reactflow
 import "./theme.css"; // theme overides everything
 import App from "./App.tsx";
 import { DataProvider } from "./DataProvider.tsx";
+import { ReactFlowProvider } from "@xyflow/react";
 
 createRoot(document.getElementById("root")!).render(
     <StrictMode>
-        <DataProvider>
-            <App />
-        </DataProvider>
+        <ReactFlowProvider>
+            <DataProvider>
+                <App />
+            </DataProvider>
+        </ReactFlowProvider>
     </StrictMode>
 );

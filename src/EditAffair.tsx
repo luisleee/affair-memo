@@ -1,29 +1,37 @@
-import { useNodesData } from "@xyflow/react";
-import type { Node } from "@xyflow/react";
-import type { Affair, AffairID } from "./types";
+import { useNodesData, useReactFlow } from "@xyflow/react";
+import type { Edge, Node } from "@xyflow/react";
+import type { Affair, AffairID, Relation } from "./types";
 import GlowingBarsLoader from "./GlowingBarsLoader";
 import clsx from "clsx";
 import TagMultiSelect from "./TagMultiSelect";
 import { useData } from "./hooks/DataContext";
+import { TaggedBox } from "./TaggedBox";
+import { EditableTitle } from "./EditableTitle";
+import { EditableTextArea } from "./EditableTextArea";
+import { DatePicker } from "./DatePicker";
 
 export function EditAffair({
     editingAffair,
+    onDelete,
 }: {
     editingAffair: AffairID | null;
+    onDelete: () => void;
 }) {
-    // TODO: updateNode updateNodeData from useReactFlow
     const node = useNodesData<Node<Affair>>(editingAffair || "donotexist");
 
     return (
         <>
             <div
                 className={clsx(
-                    "bg-zinc-100 rounded-md w-full h-full transition-all",
-                    node ? "p-3" : "p-0 py-3"
+                    "bg-zinc-100 rounded-md shadow-lg shadow-pink-200 w-full h-full transition-all",
+                    node ? "pl-3 py-3" : "pl-0 py-3"
                 )}
             >
                 {node ? (
-                    <EditAffairNotNull affair={node.data} />
+                    <EditAffairNotNull
+                        affair={node.data}
+                        onDelete={onDelete}
+                    />
                 ) : (
                     <GlowingBarsLoader />
                 )}
@@ -32,43 +40,125 @@ export function EditAffair({
     );
 }
 
-function EditAffairNotNull({ affair }: { affair: Affair }) {
-    const { persons } = useData();
+function EditAffairNotNull({
+    affair,
+    onDelete,
+}: {
+    affair: Affair;
+    onDelete: () => void;
+}) {
+    const { persons, places, musics, timeTags } = useData();
+    const { updateNodeData } = useReactFlow<Node<Affair>, Edge<Relation>>();
 
     return (
         <>
-            <h1 className="font-bold text-2xl my-2">{affair.name}</h1>
-
-            <div>
-                <h2>详情</h2>
-                <div>{affair.desc}</div>
-            </div>
-
-            <div>
-                <h2>准确时间</h2>
-                <div>{affair.preciseTime?.toLocaleDateString()}</div>
-                <div></div>
-            </div>
-
-            <div>
-                <h2>时间段</h2>
-            </div>
-
-            <div>
-                <h2>地点</h2>
-            </div>
-
-            <div className="m-1">
-                <TagMultiSelect
-                    title="相关人物"
-                    selectedTags={Object.values(persons).slice(1)}
-                    availableTags={Object.values(persons)}
-                    onUpdate={(f) => f}
+            <div className="w-full h-full overflow-auto pr-3">
+                <EditableTitle
+                    title={affair.name}
+                    onSave={(newTitle) => {
+                        updateNodeData(affair.id, { name: newTitle });
+                    }}
+                    className="my-2"
                 />
-            </div>
 
-            <div>
-                <h2>相关曲目</h2>
+                <div className="m-1">
+                    <TaggedBox
+                        title="事件详情"
+                        height={50}
+                    >
+                        <EditableTextArea
+                            initialValue={affair.desc}
+                            placeholder="事件的梗概"
+                            onSave={(newDesc) => {
+                                updateNodeData(affair.id, { desc: newDesc });
+                            }}
+                            className="h-full"
+                        />
+                    </TaggedBox>
+                </div>
+
+                <div className="m-1">
+                    <TaggedBox
+                        title="准确时间"
+                        height="auto"
+                    >
+                        <DatePicker
+                            value={affair.preciseTime}
+                            onChange={(date) => {
+                                updateNodeData(affair.id, {
+                                    preciseTime: date,
+                                });
+                            }}
+                        />
+                    </TaggedBox>
+                </div>
+
+                <div className="m-1">
+                    <TagMultiSelect
+                        title="时间节点"
+                        placeholder="事件发生的时间节点"
+                        selectedTagIds={affair.timeTagIds}
+                        availableTags={timeTags}
+                        onUpdate={(timeTagIds) => {
+                            updateNodeData(affair.id, {
+                                timeTagIds,
+                            });
+                        }}
+                    />
+                </div>
+
+                <div className="m-1">
+                    <TagMultiSelect
+                        title="地点"
+                        placeholder="事件发生的地点"
+                        selectedTagIds={affair.placeIds}
+                        availableTags={places}
+                        onUpdate={(placeIds) => {
+                            updateNodeData(affair.id, {
+                                placeIds,
+                            });
+                        }}
+                    />
+                </div>
+
+                <div className="m-1">
+                    <TagMultiSelect
+                        title="相关人物"
+                        placeholder="事件相关的风云人物"
+                        selectedTagIds={affair.personIds}
+                        availableTags={persons}
+                        onUpdate={(personIds) => {
+                            updateNodeData(affair.id, {
+                                personIds,
+                            });
+                        }}
+                    />
+                </div>
+
+                <div className="m-1">
+                    <TagMultiSelect
+                        title="相关曲目"
+                        placeholder="事件相关的精彩曲目"
+                        selectedTagIds={affair.musicIds}
+                        availableTags={musics}
+                        onUpdate={(musicIds) => {
+                            updateNodeData(affair.id, {
+                                musicIds,
+                            });
+                        }}
+                    />
+                </div>
+
+                <div className="m-1 mt-2">
+                    <button
+                        className={
+                            "relative rounded-md px-3 py-2 bg-red-400/20 border border-red-50 text-red-600 font-medium transition-all duration-200 hover:bg-red-500 hover:text-white hover:border-transparent active:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-300"
+                        }
+                        onClick={onDelete}
+                    >
+                        删除事件
+                    </button>
+                </div>
             </div>
         </>
     );
