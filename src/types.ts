@@ -1,3 +1,5 @@
+import type { Edge, Node, ReactFlowJsonObject } from "@xyflow/react";
+
 export type Affair = {
     id: AffairID;
     name: string;
@@ -38,6 +40,13 @@ export type Person = {
     name: string;
     nickName: string;
 };
+
+export type FullData = {
+    musics: Record<MusicID, Music>;
+    persons: Record<PersonID, Person>;
+    places: Record<PlaceID, Place>;
+    timeTags: Record<TimeTagID, TimeTag>;
+}
 
 export type RelationID = string & { __brand: "relation" };
 export type AffairID = string & { __brand: "affair" };

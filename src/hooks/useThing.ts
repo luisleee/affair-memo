@@ -18,5 +18,5 @@ export const useThing = <T extends {id: string}>(defaultValue?: Record<T["id"], 
         });
     };
 
-    return [things, addThing, deleteThing] as const;
+    return [things, addThing, deleteThing, setThings] as const;
 };

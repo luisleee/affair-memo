@@ -1,17 +1,17 @@
-import { useState, useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 
 export function EditableTextArea({
-    initialValue = "",
+    value = "",
     placeholder = "",
-    onSave,
+    onChange,
     className = "",
 }: {
-    initialValue?: string;
+    value?: string;
     placeholder?: string;
-    onSave: (value: string) => void;
+    onChange: (value: string) => void;
+
     className?: string;
 }) {
-    const [value, setValue] = useState(initialValue);
     const [isEditing, setIsEditing] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -22,7 +22,6 @@ export function EditableTextArea({
     }, [isEditing]);
 
     const handleSave = () => {
-        onSave(value);
         setIsEditing(false);
     };
 
@@ -33,7 +32,7 @@ export function EditableTextArea({
                     <textarea
                         ref={textareaRef}
                         value={value}
-                        onChange={(e) => setValue(e.target.value)}
+                        onChange={(e) => onChange(e.target.value)}
                         onBlur={handleSave}
                         className="w-full h-full p-2 rounded-md bg-white border border-gray-300 focus:border-blue-500 outline-none"
                         placeholder={placeholder}

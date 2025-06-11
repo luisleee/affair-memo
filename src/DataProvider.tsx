@@ -1,32 +1,55 @@
-import { type ReactNode } from "react";
+import { useCallback, useEffect, type ReactNode } from "react";
 import { DataContext } from "./hooks/DataContext";
 import { usePlace } from "./hooks/usePlace";
 import { useMusic } from "./hooks/useMusic";
 import { usePerson } from "./hooks/usePerson";
 import { useTimeTag } from "./hooks/useTimeTag";
-import type { Person, PersonID } from "./types";
+import type { FullData } from "./types";
+import SuperJSON from "superjson";
 
 export function DataProvider({ children }: { children: ReactNode }) {
-    // TODO: Load from local storage
+    const [places, _addPlace, _deletePlace, setPlaces] = usePlace();
+    const [musics, _addMusic, _deleteMusic, setMusics] = useMusic();
+    const [persons, _addPerson, _deletePerson, setPersons] = usePerson();
+    const [timeTags, _addTimeTag, _deleteTimeTag, setTimeTags] = useTimeTag();
 
-    const psm = new Array(10).fill(0).map((_, i): [PersonID, Person] => {
-        const id = i.toString() as PersonID;
-        return [
-            id,
-            {
-                id,
-                name: "name" + i.toString(),
-                nickName: "nick" + i.toString(),
-            },
-        ];
-    });
+    const loadData = useCallback(() => {
+        const dataStr = localStorage.getItem("data");
+        if (!dataStr) return;
+        try {
+            const data = SuperJSON.parse(dataStr) as FullData | null;
+            if (data) {
+                setPersons(data.persons);
+                setPlaces(data.places);
+                setMusics(data.musics);
+                setTimeTags(data.timeTags);
+            }
+        } catch (e) {
+            console.log(e);
+        } finally {
+            // do stuff
+        }
+    }, [setMusics, setPersons, setPlaces, setTimeTags]);
 
-    const [places, _addPlace, _deletePlace] = usePlace();
-    const [musics, _addMusic, _deleteMusic] = useMusic();
-    const [persons, _addPerson, _deletePerson] = usePerson(
-        Object.fromEntries(psm)
-    );
-    const [timeTags, _addTimeTag, _deleteTimeTag] = useTimeTag();
+    const saveData = useCallback(() => {
+        const data: FullData = {
+            places,
+            persons,
+            musics,
+            timeTags,
+        };
+        localStorage.setItem("data", SuperJSON.stringify(data));
+    }, [musics, persons, places, timeTags]);
+
+    useEffect(() => {
+        loadData();
+    }, [loadData]);
+
+    useEffect(() => {
+        saveData();
+    }, [saveData]);
+
+    // TODO: save on exit
 
     return (
         <DataContext.Provider

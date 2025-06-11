@@ -1,5 +1,6 @@
 import {
     Background,
+    ControlButton,
     Controls,
     ReactFlow,
     useEdgesState,
@@ -9,14 +10,16 @@ import {
     type Edge,
     type Node,
     type OnSelectionChangeParams,
+    type ReactFlowJsonObject,
     type XYPosition,
 } from "@xyflow/react";
-// import { useData } from "./hooks/DataContext";
 import type { AffairID, Affair, Relation } from "./types";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { defaultRelation, emptyAffair } from "./utils";
 import { AffairNode } from "./AffairNode";
 import { RelationEdge } from "./RelationEdge";
+import { Save } from "lucide-react";
+import SuperJSON from "superjson";
 
 const nodeTypes = {
     affairNode: AffairNode,
@@ -44,7 +47,10 @@ type GraphParam = {
 };
 
 export function Graph({ onNodeSelect }: GraphParam) {
-    const { screenToFlowPosition, fitView } = useReactFlow();
+    const selectedNodeRef = useRef<Node<Affair> | null>(null);
+
+    const { screenToFlowPosition, getViewport, toObject, setViewport } =
+        useReactFlow();
 
     const [nodes, setNodes, onNodesChange] = useNodesState<Node<Affair>>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState<Edge<Relation>>([]);
@@ -75,23 +81,86 @@ export function Graph({ onNodeSelect }: GraphParam) {
         [screenToFlowPosition, setNodes]
     );
 
+    const smoothCenterToFinalPosition = useCallback(
+        (targetNode: Node<Affair>, factor: number) => {
+            const flowElement = document.querySelector(".react-flow");
+            if (!flowElement) return;
+
+            const startRect = flowElement.getBoundingClientRect();
+            console.log("rect", startRect);
+            console.log("factor", factor);
+
+            const startViewport = getViewport();
+
+            // 预计算最终状态
+            const finalWidth = startRect.width * factor;
+            const finalCenterX = finalWidth / 2;
+            const finalCenterY = startRect.height / 2;
+
+            const nodePosition = targetNode.position;
+            const targetX = finalCenterX - nodePosition.x * startViewport.zoom;
+            const targetY = finalCenterY - nodePosition.y * startViewport.zoom;
+
+            // 使用自定义动画确保与CSS动画同步
+            const startTime = performance.now();
+            const duration = 500;
+
+            const animate = (currentTime: number) => {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+
+                // 使用缓动函数
+                const easeProgress = 1 - Math.pow(1 - progress, 3);
+
+                const currentX =
+                    startViewport.x +
+                    (targetX - startViewport.x) * easeProgress;
+                const currentY =
+                    startViewport.y +
+                    (targetY - startViewport.y) * easeProgress;
+
+                setViewport({
+                    x: currentX,
+                    y: currentY,
+                    zoom: startViewport.zoom,
+                });
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                }
+            };
+
+            requestAnimationFrame(animate);
+        },
+        [getViewport, setViewport]
+    );
+    const lastSelection = useRef<string | null>(null);
     const onSelectionChange = useCallback(
         (selection: OnSelectionChangeParams<Node<Affair>, Edge<Relation>>) => {
-            // TODO: 为什么删除节点也会触发，且selection.nodes先有一次非空
-            // TODO: 最好平移对了位置
+            console.log("onSelection", selection);
             if (selection.nodes.length) {
                 const selected = selection.nodes[0];
-                onNodeSelect(selected.data);
+                if (selected.data.id === lastSelection.current) return;
 
-                fitView({
-                    nodes: [selected],
-                    duration: 500,
-                });
+                // dbg
+                console.log(selectedNodeRef.current);
+
+                if (selectedNodeRef.current) {
+                    smoothCenterToFinalPosition(selected, 1);
+                } else {
+                    smoothCenterToFinalPosition(selected, 0.8);
+                }
+
+                selectedNodeRef.current = selected;
+                lastSelection.current = selected.data.id;
+                onNodeSelect(selected.data);
             } else {
+                selectedNodeRef.current = null;
+                lastSelection.current = null;
                 onNodeSelect(null);
             }
         },
-        [fitView, onNodeSelect]
+        [onNodeSelect, smoothCenterToFinalPosition]
     );
 
     const onEdgeDoubleClick = useCallback(
@@ -110,6 +179,46 @@ export function Graph({ onNodeSelect }: GraphParam) {
         [setEdges]
     );
 
+    const saveGraphData = useCallback(() => {
+        const reactflow = toObject();
+        localStorage.setItem("reactflow", SuperJSON.stringify(reactflow));
+    }, [toObject]);
+
+    const loadGraphData = useCallback(() => {
+        const dataStr = localStorage.getItem("reactflow");
+        if (!dataStr) return;
+
+        try {
+            const reactflow = SuperJSON.parse(dataStr) as ReactFlowJsonObject<
+                Node<Affair>,
+                Edge<Relation>
+            >;
+            if (reactflow) {
+                setViewport(reactflow.viewport);
+                setNodes(reactflow.nodes);
+                setEdges(reactflow.edges);
+            }
+        } catch (e) {
+            console.log(e);
+        } finally {
+            // Do smoething dick
+        }
+    }, [setEdges, setNodes, setViewport]);
+
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            saveGraphData();
+        }, 1000);
+        // TODO: Longer
+        return () => clearInterval(intervalId);
+    }, [saveGraphData]);
+
+    // TODO: save on exit
+
+    useEffect(() => {
+        loadGraphData();
+    }, [loadGraphData]);
+
     return (
         <>
             <ReactFlow
@@ -127,7 +236,11 @@ export function Graph({ onNodeSelect }: GraphParam) {
                 selectNodesOnDrag={false}
             >
                 <Background />
-                <Controls />
+                <Controls>
+                    <ControlButton onClick={saveGraphData}>
+                        <Save style={{ strokeWidth: "2px", fill: "none" }} />
+                    </ControlButton>
+                </Controls>
             </ReactFlow>
         </>
     );

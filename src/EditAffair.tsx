@@ -67,9 +67,9 @@ function EditAffairNotNull({
                         height={50}
                     >
                         <EditableTextArea
-                            initialValue={affair.desc}
+                            value={affair.desc}
                             placeholder="事件的梗概"
-                            onSave={(newDesc) => {
+                            onChange={(newDesc) => {
                                 updateNodeData(affair.id, { desc: newDesc });
                             }}
                             className="h-full"
