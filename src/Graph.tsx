@@ -20,6 +20,7 @@ import { AffairNode } from "./AffairNode";
 import { RelationEdge } from "./RelationEdge";
 import { Save } from "lucide-react";
 import SuperJSON from "superjson";
+import { useDebounce } from "./hooks/useDebounce";
 
 const nodeTypes = {
     affairNode: AffairNode,
@@ -179,10 +180,20 @@ export function Graph({ onNodeSelect }: GraphParam) {
         [setEdges]
     );
 
+    const graphSaved = useRef(false);
+
+    useEffect(() => {
+        graphSaved.current = false;
+    }, [nodes, edges]);
+
     const saveGraphData = useCallback(() => {
         const reactflow = toObject();
         localStorage.setItem("reactflow", SuperJSON.stringify(reactflow));
-    }, [toObject]);
+        graphSaved.current = true;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [nodes, edges, toObject]);
+
+    const debouncedSave = useDebounce(saveGraphData, 1000);
 
     const loadGraphData = useCallback(() => {
         const dataStr = localStorage.getItem("reactflow");
@@ -197,27 +208,22 @@ export function Graph({ onNodeSelect }: GraphParam) {
                 setViewport(reactflow.viewport);
                 setNodes(reactflow.nodes);
                 setEdges(reactflow.edges);
+                graphSaved.current = true;
             }
         } catch (e) {
             console.log(e);
         } finally {
-            // Do smoething dick
+            // Do smoething
         }
     }, [setEdges, setNodes, setViewport]);
 
     useEffect(() => {
-        const intervalId = setInterval(() => {
-            saveGraphData();
-        }, 1000);
-        // TODO: Longer
-        return () => clearInterval(intervalId);
-    }, [saveGraphData]);
-
-    // TODO: save on exit
-
-    useEffect(() => {
         loadGraphData();
     }, [loadGraphData]);
+
+    useEffect(() => {
+        debouncedSave();
+    }, [debouncedSave]);
 
     return (
         <>

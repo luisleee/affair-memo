@@ -1,7 +1,7 @@
 import { useNodesData, useReactFlow } from "@xyflow/react";
 import type { Edge, Node } from "@xyflow/react";
 import type { Affair, AffairID, Relation } from "./types";
-import GlowingBarsLoader from "./GlowingBarsLoader";
+import GlowingBarsLoader from "./components/GlowingBarsLoader";
 import clsx from "clsx";
 import TagMultiSelect from "./components/TagMultiSelect";
 import { useData } from "./hooks/DataContext";

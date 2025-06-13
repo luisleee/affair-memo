@@ -1,4 +1,4 @@
-import { useCallback, useEffect, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { DataContext } from "./hooks/DataContext";
 import { usePlace } from "./hooks/usePlace";
 import { useMusic } from "./hooks/useMusic";
@@ -6,12 +6,14 @@ import { usePerson } from "./hooks/usePerson";
 import { useTimeTag } from "./hooks/useTimeTag";
 import type { FullData } from "./types";
 import SuperJSON from "superjson";
+import { useDebounce } from "./hooks/useDebounce";
 
 export function DataProvider({ children }: { children: ReactNode }) {
     const [places, _addPlace, _deletePlace, setPlaces] = usePlace();
     const [musics, _addMusic, _deleteMusic, setMusics] = useMusic();
     const [persons, _addPerson, _deletePerson, setPersons] = usePerson();
     const [timeTags, _addTimeTag, _deleteTimeTag, setTimeTags] = useTimeTag();
+    const hasUnsavedChange = useRef(false);
 
     const loadData = useCallback(() => {
         const dataStr = localStorage.getItem("data");
@@ -23,6 +25,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 setPlaces(data.places);
                 setMusics(data.musics);
                 setTimeTags(data.timeTags);
+                hasUnsavedChange.current = false;
             }
         } catch (e) {
             console.log(e);
@@ -39,17 +42,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
             timeTags,
         };
         localStorage.setItem("data", SuperJSON.stringify(data));
+        hasUnsavedChange.current = false;
     }, [musics, persons, places, timeTags]);
+
+    const debouncedSave = useDebounce(saveData, 1000);
 
     useEffect(() => {
         loadData();
     }, [loadData]);
 
     useEffect(() => {
-        saveData();
-    }, [saveData]);
+        debouncedSave();
+    }, [debouncedSave]);
 
-    // TODO: save on exit
+    useEffect(()=>{
+        hasUnsavedChange.current = true;
+    }, [musics, places, persons, timeTags]);
 
     return (
         <DataContext.Provider

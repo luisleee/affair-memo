@@ -1,5 +1,3 @@
-import type { Edge, Node, ReactFlowJsonObject } from "@xyflow/react";
-
 export type Affair = {
     id: AffairID;
     name: string;

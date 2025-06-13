@@ -13,7 +13,7 @@ export function MainTab() {
         <div className="h-full w-full flex flex-row">
             <div
                 className={clsx(
-                    "flex-shrink-0 transition-all duration-500",
+                    "flex-shrink-0 transition-all duration-500 h-full",
                     editIsActive ? "w-4/5" : "w-full"
                 )}
             >
@@ -21,7 +21,7 @@ export function MainTab() {
             </div>
             <div
                 className={clsx(
-                    "flex-shrink-0 transition-all duration-500",
+                    "flex-shrink-0 transition-all duration-500 h-full",
                     editIsActive ? "w-1/5" : "w-0"
                 )}
             >
