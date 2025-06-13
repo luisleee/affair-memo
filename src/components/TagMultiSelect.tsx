@@ -56,12 +56,12 @@ const TagMultiSelect = <T extends tagT>({
                             key={tagId}
                             className="flex justify-between items-center rounded-full bg-blue-100 pl-3 pr-1 py-1 h-8"
                         >
-                            <span className="text-sm text-blue-800">
+                            <span className="text-sm text-blue-800 truncate">
                                 {tag.name}
                             </span>
                             <button
                                 onClick={() => handleRemoveTag(tagId)}
-                                className="ml-2 rounded-full bg-blue-200 hover:bg-blue-300 w-6 h-6 flex items-center justify-center"
+                                className="ml-2 rounded-full bg-blue-200 hover:bg-blue-300 w-6 h-6 flex items-center justify-center shrink-0"
                                 aria-label={`Remove ${tag.name}`}
                             >
                                 <span className="text-blue-800 text-xs">×</span>

@@ -1,10 +1,10 @@
 import { TabItem } from "./components/TabItem";
 import { Tabs } from "./components/Tabs";
-import { MainTab } from "./MainTab";
-import { MusicsTab } from "./MusicsTab";
-import { PersonsTab } from "./PersonsTab";
-import { PlacesTab } from "./PlacesTab";
-import { TimeTagsTab } from "./TimeTagsTab";
+import { MainTab } from "./tabs/MainTab";
+import { MusicsTab } from "./tabs/MusicsTab";
+import { PersonsTab } from "./tabs/PersonsTab";
+import { PlacesTab } from "./tabs/PlacesTab";
+import { TimeTagsTab } from "./tabs/TimeTagsTab";
 
 function App() {
     return (

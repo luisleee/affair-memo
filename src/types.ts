@@ -19,11 +19,13 @@ export type Relation = {
 export type Place = {
     id: PlaceID;
     name: string;
+    desc: string;
 };
 
 export type Music = {
     id: MusicID;
     name: string;
+    desc: string;
 };
 
 export type TimeTag = {
@@ -37,6 +39,7 @@ export type Person = {
     id: PersonID;
     name: string;
     nickName: string;
+    desc: string;
 };
 
 export type FullData = {

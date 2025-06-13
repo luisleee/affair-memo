@@ -1,7 +1,7 @@
-import { Graph } from "./Graph";
+import { Graph } from "../Graph";
 import { useState } from "react";
-import type { AffairID } from "./types";
-import { EditAffair } from "./EditAffair";
+import type { AffairID } from "../types";
+import { EditAffair } from "../EditAffair";
 import { clsx } from "clsx";
 import { useReactFlow } from "@xyflow/react";
 

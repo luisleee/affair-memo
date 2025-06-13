@@ -9,10 +9,12 @@ import SuperJSON from "superjson";
 import { useDebounce } from "./hooks/useDebounce";
 
 export function DataProvider({ children }: { children: ReactNode }) {
-    const [places, _addPlace, _deletePlace, setPlaces] = usePlace();
-    const [musics, _addMusic, _deleteMusic, setMusics] = useMusic();
-    const [persons, _addPerson, _deletePerson, setPersons] = usePerson();
-    const [timeTags, _addTimeTag, _deleteTimeTag, setTimeTags] = useTimeTag();
+    const [places, setPlaces, addPlace, deletePlace, updatePlace] = usePlace();
+    const [musics, setMusics, addMusic, deleteMusic, updateMusic] = useMusic();
+    const [persons, setPersons, addPerson, deletePerson, updatePerson] =
+        usePerson();
+    const [timeTags, setTimeTags, addTimeTag, deleteTimeTag, updateTimeTag] =
+        useTimeTag();
     const hasUnsavedChange = useRef(false);
 
     const loadData = useCallback(() => {
@@ -55,7 +57,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         debouncedSave();
     }, [debouncedSave]);
 
-    useEffect(()=>{
+    useEffect(() => {
         hasUnsavedChange.current = true;
     }, [musics, places, persons, timeTags]);
 
@@ -66,6 +68,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 musics,
                 persons,
                 timeTags,
+                addPlace,
+                deletePlace,
+                updatePlace,
+                addMusic,
+                deleteMusic,
+                updateMusic,
+                addPerson,
+                deletePerson,
+                updatePerson,
+                addTimeTag,
+                deleteTimeTag,
+                updateTimeTag,
             }}
         >
             {children}
