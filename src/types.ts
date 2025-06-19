@@ -26,6 +26,7 @@ export type Music = {
     id: MusicID;
     name: string;
     desc: string;
+    lyrics: string;
 };
 
 export type TimeTag = {

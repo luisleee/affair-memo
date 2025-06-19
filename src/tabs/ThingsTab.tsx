@@ -39,6 +39,7 @@ export function ThingsTab<T extends { id: string }>({
     const [isAdding, setIsAdding] = useState(false);
 
     const handleEdit = (thing: T) => {
+        setIsAdding(false);
         setEditingId(thing.id);
         const { id: _, ...rest } = thing;
         setNewThing(rest as Omit<T, "id">);

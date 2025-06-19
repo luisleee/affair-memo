@@ -15,6 +15,7 @@ export function AffairNode({ data }: NodeProps<Node<Affair>>) {
                 <Handle
                     type="source"
                     position={Position.Bottom}
+                    
                 />
             </div>
         </>

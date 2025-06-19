@@ -74,6 +74,9 @@
 
 .react-flow__handle {
     background-color: var(--xy-handle-background-color-default);
+    width: 25px;
+    height: 10px;
+    border-radius: 5px;
 }
 
 .react-flow__handle.connectionindicator:hover {

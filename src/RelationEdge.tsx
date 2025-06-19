@@ -1,50 +1,49 @@
 import {
     BaseEdge,
-    getSimpleBezierPath,
     type EdgeProps,
     type Edge,
-    EdgeLabelRenderer,
+    type Node as RFNode,
+    getSmoothStepPath,
+    useReactFlow,
+    type XYPosition,
+    useViewport,
 } from "@xyflow/react";
-import type { Relation } from "./types";
-import { useState, type CSSProperties } from "react";
-import clsx from "clsx";
+import type { Affair, Relation } from "./types";
+import { useState, useCallback, useEffect, useRef } from "react";
+import ReactDOM from "react-dom";
 
 function labelForRelationType(type: Relation["type"]) {
-    if (type === "dramatic") {
-        return "戏剧性的关联！双击改变关联类型";
-    }
-    if (type === "causal") {
-        return "因果关联。双击改变关联类型";
-    }
-    if (type === "trivial") {
-        return "一般关联。双击改变关联类型";
+    switch (type) {
+        case "dramatic":
+            return "戏剧性的关联";
+        case "causal":
+            return "因果关联";
+        case "trivial":
+            return "一般关联";
+        default:
+            return "";
     }
 }
 
-function styleForRelationType(
+function getEdgeStyle(
     type: Relation["type"],
     isHovered: boolean,
     selected: boolean
-): CSSProperties {
-    if (type === "dramatic") {
-        return {
-            stroke: "url(#gradient)",
-            strokeWidth: (selected ? 2 : 1) + (isHovered ? 1 : 0),
-        };
+) {
+    const baseStyle = {
+        strokeWidth: `${(selected ? 2 : 1) + (isHovered ? 1 : 0)}px`,
+    };
+
+    switch (type) {
+        case "dramatic":
+            return { ...baseStyle, stroke: "url(#gradient)" };
+        case "causal":
+            return { ...baseStyle, stroke: selected ? "black" : "gray" };
+        case "trivial":
+            return { ...baseStyle, stroke: selected ? "black" : "gray" };
+        default:
+            return baseStyle;
     }
-    if (type === "causal") {
-        return {
-            stroke: selected ? "black" : "gray",
-            strokeWidth: (selected ? 2 : 1) + (isHovered ? 1 : 0),
-        };
-    }
-    if (type === "trivial") {
-        return {
-            stroke: selected ? "black" : "gray",
-            strokeWidth: (selected ? 2 : 1) + (isHovered ? 1 : 0),
-        };
-    }
-    return {};
 }
 
 export function RelationEdge({
@@ -58,19 +57,86 @@ export function RelationEdge({
     data,
     selected,
 }: EdgeProps<Edge<Relation>>) {
-    const [edgePath, labelX, labelY] = getSimpleBezierPath({
+    const [edgePath, _labelX, _labelY] = getSmoothStepPath({
         sourceX,
         sourceY,
-        sourcePosition,
         targetX,
         targetY,
+        sourcePosition,
         targetPosition,
+        borderRadius: 10,
+        offset: 20,
     });
 
+    const { updateEdgeData, deleteElements, screenToFlowPosition } =
+        useReactFlow<RFNode<Affair>, Edge<Relation>>();
+
     const [isHovered, setIsHovered] = useState(false);
+    const [menuPosition, setMenuPosition] = useState<XYPosition | null>(null);
+    const edgeRef = useRef<SVGGElement>(null);
+
+    const handleContextMenu = useCallback(
+        (event: React.MouseEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const flowPosition = screenToFlowPosition({
+                x: event.clientX,
+                y: event.clientY,
+            });
+            setMenuPosition(flowPosition);
+        },
+        [screenToFlowPosition]
+    );
+
+    const closeMenu = useCallback(() => {
+        setMenuPosition(null);
+    }, []);
+
+    const handleAction = useCallback(
+        (action: Relation["type"] | "delete") => {
+            if (action === "dramatic") {
+                updateEdgeData(id, {
+                    type: "dramatic",
+                });
+            } else if (action === "causal") {
+                updateEdgeData(id, {
+                    type: "causal",
+                });
+            } else if (action === "trivial") {
+                updateEdgeData(id, {
+                    type: "trivial",
+                });
+            } else if (action === "delete") {
+                deleteElements({
+                    edges: [{ id }],
+                });
+            }
+
+            closeMenu();
+        },
+        [closeMenu, updateEdgeData, id, deleteElements]
+    );
+
+    useEffect(() => {
+        if (!menuPosition) return;
+
+        const handleClickOutside = (e: MouseEvent) => {
+            if (
+                edgeRef.current &&
+                !edgeRef.current.contains(e.target as Node)
+            ) {
+                closeMenu();
+            }
+        };
+
+        document.addEventListener("click", handleClickOutside);
+        return () => document.removeEventListener("click", handleClickOutside);
+    }, [menuPosition, closeMenu]);
 
     return (
         <>
+            {/* 定义渐变和箭头标记 */}
             <defs>
                 <linearGradient
                     id="gradient"
@@ -82,40 +148,41 @@ export function RelationEdge({
                     <stop
                         offset="0%"
                         stopColor="#FF3366"
-                    />{" "}
+                    />
                     <stop
                         offset="16.6%"
                         stopColor="#FF6633"
-                    />{" "}
+                    />
                     <stop
                         offset="33.3%"
                         stopColor="#FFCC33"
-                    />{" "}
+                    />
                     <stop
                         offset="50%"
                         stopColor="#33CC33"
-                    />{" "}
+                    />
                     <stop
                         offset="66.6%"
                         stopColor="#3399FF"
-                    />{" "}
+                    />
                     <stop
                         offset="83.3%"
                         stopColor="#9966FF"
-                    />{" "}
+                    />
                     <stop
                         offset="100%"
                         stopColor="#CC33FF"
-                    />{" "}
+                    />
                 </linearGradient>
 
                 <marker
                     id="arrowclosed"
                     viewBox="0 0 10 10"
-                    refX="8"
+                    refX="7"
                     refY="5"
-                    markerWidth="6"
-                    markerHeight="6"
+                    markerWidth="10"
+                    markerHeight="10"
+                    markerUnits="userSpaceOnUse"
                     orient="auto-start-reverse"
                 >
                     <path
@@ -126,18 +193,16 @@ export function RelationEdge({
             </defs>
 
             <g
+                ref={edgeRef}
                 className="relative"
-                onMouseLeave={() => setIsHovered(false)}
                 onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)}
+                onContextMenu={handleContextMenu}
             >
                 <BaseEdge
                     id={id}
                     path={edgePath}
-                    style={styleForRelationType(
-                        data!.type,
-                        isHovered,
-                        !!selected
-                    )}
+                    style={getEdgeStyle(data!.type, isHovered, !!selected)}
                     markerEnd={
                         data?.type === "causal"
                             ? "url(#arrowclosed)"
@@ -146,24 +211,71 @@ export function RelationEdge({
                 />
             </g>
 
-            <EdgeLabelRenderer>
-                <div
-                    className={clsx(
-                        "absolute bg-white py-2 px-3 rounded-md border border-gray-200",
-                        "shadow-sm text-xs font-medium pointer-events-none",
-                        "transition-opacity duration-200",
-                        {
-                            "opacity-100": isHovered,
-                            "opacity-0": !isHovered,
-                        }
-                    )}
-                    style={{
-                        transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
-                    }}
-                >
-                    {labelForRelationType(data!.type)}
-                </div>
-            </EdgeLabelRenderer>
+            {menuPosition &&
+                ReactDOM.createPortal(
+                    <Menu
+                        handleAction={handleAction}
+                        flowPosition={menuPosition}
+                        t={data!.type}
+                    />,
+                    document.body
+                )}
         </>
+    );
+}
+
+function Menu({
+    handleAction,
+    flowPosition,
+    t,
+}: {
+    t: Relation["type"];
+    handleAction: (action: Relation["type"] | "delete") => void;
+    flowPosition: XYPosition;
+}) {
+    const { flowToScreenPosition } = useReactFlow<
+        RFNode<Affair>,
+        Edge<Relation>
+    >();
+    useViewport();
+    return (
+        <div
+            className="fixed z-[9999] bg-white shadow-lg rounded-md py-1 min-w-[160px] border border-gray-200"
+            style={{
+                left: `${flowToScreenPosition(flowPosition).x}px`,
+                top: `${flowToScreenPosition(flowPosition).y}px`,
+            }}
+            onClick={(e) => e.stopPropagation()}
+        >
+            <div className="px-4 py-2 cursor-pointer text-sm text-gray-800 font-bold">
+                {labelForRelationType(t)}
+            </div>
+            <div className="border-t border-gray-200 my-1"></div>
+            <div
+                className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm text-gray-800"
+                onClick={() => handleAction("dramatic")}
+            >
+                设为戏剧性关联
+            </div>
+            <div
+                className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm text-gray-800"
+                onClick={() => handleAction("causal")}
+            >
+                设为因果关联
+            </div>
+            <div
+                className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm text-gray-800"
+                onClick={() => handleAction("trivial")}
+            >
+                设为一般关联
+            </div>
+            <div className="border-t border-gray-200 my-1"></div>
+            <div
+                className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm text-red-800"
+                onClick={() => handleAction("delete")}
+            >
+                删除关联
+            </div>
+        </div>
     );
 }

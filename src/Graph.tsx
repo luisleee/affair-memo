@@ -21,6 +21,7 @@ import { RelationEdge } from "./RelationEdge";
 import { Save } from "lucide-react";
 import SuperJSON from "superjson";
 import { useDebounce } from "./hooks/useDebounce";
+import { useDoubleClick } from "./hooks/useDoubleClick";
 
 const nodeTypes = {
     affairNode: AffairNode,
@@ -68,9 +69,8 @@ export function Graph({ onNodeSelect }: GraphParam) {
         [setEdges]
     );
 
-    const handleRightClick = useCallback(
+    const handleRightClick = useDoubleClick(
         (evt: MouseEvent | React.MouseEvent) => {
-            evt.preventDefault();
             const position = screenToFlowPosition({
                 x: evt.clientX,
                 y: evt.clientY,
@@ -78,8 +78,7 @@ export function Graph({ onNodeSelect }: GraphParam) {
             const newAffair = emptyAffair();
 
             setNodes((nodes) => [...nodes, affairToNode(newAffair, position)]);
-        },
-        [screenToFlowPosition, setNodes]
+        }
     );
 
     const smoothCenterToFinalPosition = useCallback(
@@ -88,8 +87,6 @@ export function Graph({ onNodeSelect }: GraphParam) {
             if (!flowElement) return;
 
             const startRect = flowElement.getBoundingClientRect();
-            console.log("rect", startRect);
-            console.log("factor", factor);
 
             const startViewport = getViewport();
 
@@ -138,13 +135,9 @@ export function Graph({ onNodeSelect }: GraphParam) {
     const lastSelection = useRef<string | null>(null);
     const onSelectionChange = useCallback(
         (selection: OnSelectionChangeParams<Node<Affair>, Edge<Relation>>) => {
-            console.log("onSelection", selection);
             if (selection.nodes.length) {
                 const selected = selection.nodes[0];
                 if (selected.data.id === lastSelection.current) return;
-
-                // dbg
-                console.log(selectedNodeRef.current);
 
                 if (selectedNodeRef.current) {
                     smoothCenterToFinalPosition(selected, 1);
@@ -227,27 +220,33 @@ export function Graph({ onNodeSelect }: GraphParam) {
 
     return (
         <>
-            <ReactFlow
-                nodes={nodes}
-                edges={edges}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                onNodesChange={onNodesChange}
-                onEdgesChange={onEdgesChange}
-                onConnect={onConnect}
-                onSelectionChange={onSelectionChange}
-                onEdgeDoubleClick={onEdgeDoubleClick}
-                onPaneContextMenu={handleRightClick}
-                multiSelectionKeyCode={null}
-                selectNodesOnDrag={false}
+            <div
+                className="w-full h-full"
             >
-                <Background />
-                <Controls>
-                    <ControlButton onClick={saveGraphData}>
-                        <Save style={{ strokeWidth: "2px", fill: "none" }} />
-                    </ControlButton>
-                </Controls>
-            </ReactFlow>
+                <ReactFlow
+                    nodes={nodes}
+                    edges={edges}
+                    nodeTypes={nodeTypes}
+                    edgeTypes={edgeTypes}
+                    onNodesChange={onNodesChange}
+                    onEdgesChange={onEdgesChange}
+                    onConnect={onConnect}
+                    onSelectionChange={onSelectionChange}
+                    onEdgeDoubleClick={onEdgeDoubleClick}
+                    onPaneContextMenu={handleRightClick}
+                    multiSelectionKeyCode={null}
+                    selectNodesOnDrag={false}
+                >
+                    <Background />
+                    <Controls>
+                        <ControlButton onClick={saveGraphData}>
+                            <Save
+                                style={{ strokeWidth: "2px", fill: "none" }}
+                            />
+                        </ControlButton>
+                    </Controls>
+                </ReactFlow>
+            </div>
         </>
     );
 }
