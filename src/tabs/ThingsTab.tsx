@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { useState } from "react";
 import { v1 } from "uuid";
+import { ChevronRight } from "lucide-react";
 
 type Column<T extends { id: string }> = {
     header: string;
@@ -8,7 +9,6 @@ type Column<T extends { id: string }> = {
     render?: (row: T) => React.ReactNode;
     className?: string;
 };
-
 
 type ThingsTabProps<T extends { id: string }> = {
     things: Record<string, T>;
@@ -21,6 +21,7 @@ type ThingsTabProps<T extends { id: string }> = {
         value: Omit<T, "id">;
         onChange: (newValue: Omit<T, "id">) => void;
     }>;
+    DetailComponent: React.FC<{ display: T }>;
 };
 
 export function ThingsTab<T extends { id: string }>({
@@ -31,12 +32,14 @@ export function ThingsTab<T extends { id: string }>({
     thingName,
     columns,
     EditComponent,
+    DetailComponent,
 }: ThingsTabProps<T>) {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [newThing, setNewThing] = useState<Omit<T, "id">>(
         {} as Omit<T, "id">
     );
     const [isAdding, setIsAdding] = useState(false);
+    const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
     const handleEdit = (thing: T) => {
         setIsAdding(false);
@@ -68,8 +71,20 @@ export function ThingsTab<T extends { id: string }>({
         setNewThing({} as Omit<T, "id">);
     };
 
+    const toggleExpand = (id: string) => {
+        setExpandedIds((prev) => {
+            const newSet = new Set(prev);
+            if (newSet.has(id)) {
+                newSet.delete(id);
+            } else {
+                newSet.add(id);
+            }
+            return newSet;
+        });
+    };
+
     return (
-        <div className="max-w-4xl mx-auto p-6 bg-white rounded-lg shadow-md">
+        <div className="max-w-4xl mx-auto p-6 bg-white rounded-lg shadow-md overflow-y-auto">
             <h2 className="text-2xl font-bold text-gray-800 mb-6">
                 {thingName}信息管理
             </h2>
@@ -109,82 +124,137 @@ export function ThingsTab<T extends { id: string }>({
                 </div>
             )}
 
-            <div className="overflow-x-auto">
+            <div className="w-full">
                 <h3 className="text-xl font-semibold mb-4 text-gray-700">
                     {thingName}列表
                 </h3>
-                <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
-                        <tr>
-                            {columns.map((column) => (
-                                <th
-                                    key={column.key as string}
-                                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                                >
-                                    {column.header}
+                <div className="w-full overflow-x-auto">
+                    <table className="w-full table-fixed divide-y divide-gray-200 min-w-full">
+                        <thead className="bg-gray-50">
+                            <tr>
+                                <th className="w-12 px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    {/* 固定宽度：展开按钮列 */}
                                 </th>
-                            ))}
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                操作
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                        {Object.values(things).map((thing) => (
-                            <tr
-                                key={thing.id}
-                                className="hover:bg-gray-50"
-                            >
                                 {columns.map((column) => (
-                                    <td
+                                    <th
                                         key={column.key as string}
-                                        className="px-6 py-4 text-sm text-gray-500"
+                                        className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
                                     >
-                                        <div
-                                            className={clsx("max-w-xs truncate",
-                                                column.className
-                                            )}
-                                        >
-                                            {column.render
-                                                ? column.render(
-                                                      thing
-                                                  )
-                                                : thing[
-                                                      column.key
-                                                  ]?.toString() || "-"}
+                                        <div className="truncate">
+                                            {column.header}
                                         </div>
-                                    </td>
+                                    </th>
                                 ))}
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    {editingId === thing.id ? (
-                                        <span className="text-blue-500">
-                                            编辑中...
-                                        </span>
-                                    ) : (
-                                        <div className="flex space-x-2">
-                                            <button
-                                                onClick={() =>
-                                                    handleEdit(thing)
-                                                }
-                                                className="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 transition-colors text-xs"
-                                            >
-                                                编辑
-                                            </button>
-                                            <button
-                                                onClick={() =>
-                                                    deleteThing(thing.id)
-                                                }
-                                                className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-xs"
-                                            >
-                                                删除
-                                            </button>
-                                        </div>
-                                    )}
-                                </td>
+                                <th className="w-36 px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    操作
+                                </th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                            {Object.values(things).map((thing) => (
+                                <>
+                                    <tr
+                                        key={thing.id}
+                                        className="hover:bg-gray-50"
+                                    >
+                                        <td className="w-12 px-2 py-4 text-sm text-gray-500">
+                                            <button
+                                                onClick={() =>
+                                                    toggleExpand(thing.id)
+                                                }
+                                                className="text-gray-500 hover:text-gray-700 transition-colors"
+                                                aria-label={
+                                                    expandedIds.has(thing.id)
+                                                        ? "收起详情"
+                                                        : "展开详情"
+                                                }
+                                            >
+                                                <ChevronRight
+                                                    className={`w-5 h-5 transition-transform duration-200 ${
+                                                        expandedIds.has(thing.id)
+                                                            ? "transform rotate-90"
+                                                            : ""
+                                                    }`}
+                                                />
+                                            </button>
+                                        </td>
+                                        {columns.map((column) => (
+                                            <td
+                                                key={column.key as string}
+                                                className="px-6 py-4 text-sm text-gray-500"
+                                            >
+                                                <div
+                                                    className={clsx(
+                                                        "truncate",
+                                                        column.className
+                                                    )}
+                                                    title={
+                                                        column.render
+                                                            ? undefined
+                                                            : thing[column.key]?.toString() || "-"
+                                                    }
+                                                >
+                                                    {column.render
+                                                        ? column.render(thing)
+                                                        : thing[
+                                                              column.key
+                                                          ]?.toString() || "-"}
+                                                </div>
+                                            </td>
+                                        ))}
+                                        <td className="w-36 px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {editingId === thing.id ? (
+                                                <span className="text-blue-500">
+                                                    编辑中...
+                                                </span>
+                                            ) : (
+                                                <div className="flex space-x-2">
+                                                    <button
+                                                        onClick={() =>
+                                                            handleEdit(thing)
+                                                        }
+                                                        className="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 transition-colors text-xs"
+                                                    >
+                                                        编辑
+                                                    </button>
+                                                    <button
+                                                        onClick={() =>
+                                                            deleteThing(thing.id)
+                                                        }
+                                                        className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-xs"
+                                                    >
+                                                        删除
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td
+                                            colSpan={columns.length + 2}
+                                            className="p-0"
+                                        >
+                                            <div
+                                                className={clsx(
+                                                    "overflow-y-auto transition-all duration-200 ease-in-out",
+                                                    expandedIds.has(thing.id)
+                                                        ? "max-h-96"
+                                                        : "max-h-0"
+                                                )}
+                                            >
+                                                <div className="p-4 bg-gray-50 border-t border-gray-200">
+                                                    <DetailComponent
+                                                        display={thing}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     );
