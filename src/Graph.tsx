@@ -130,6 +130,8 @@ export function Graph({ onNodeSelect }: GraphParam) {
         },
         [getViewport, setViewport]
     );
+
+    // TODO: multiple selection
     const lastSelection = useRef<string | null>(null);
     const onSelectionChange = useCallback(
         (selection: OnSelectionChangeParams<Node<Affair>, Edge<Relation>>) => {

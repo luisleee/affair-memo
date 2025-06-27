@@ -8,6 +8,7 @@ export type Affair = {
     musicIds: MusicID[];
     timeTagIds: TimeTagID[];
 };
+// TODO: add color
 
 export type Relation = {
     id: RelationID;

@@ -1,5 +1,4 @@
 import {
-    BaseEdge,
     type EdgeProps,
     type Edge,
     type Node as RFNode,
@@ -57,7 +56,7 @@ export function RelationEdge({
     data,
     selected,
 }: EdgeProps<Edge<Relation>>) {
-    const [edgePath, _labelX, _labelY] = getSmoothStepPath({
+    const [edgePath] = getSmoothStepPath({
         sourceX,
         sourceY,
         targetX,
@@ -74,6 +73,37 @@ export function RelationEdge({
     const [isHovered, setIsHovered] = useState(false);
     const [menuPosition, setMenuPosition] = useState<XYPosition | null>(null);
     const edgeRef = useRef<SVGGElement>(null);
+    const pathRef = useRef<SVGPathElement>(null);
+    const [markerPosition, setMarkerPosition] = useState<{
+        x: number;
+        y: number;
+        angle: number;
+    } | null>(null);
+
+    // 计算路径中间点的位置和角度
+    useEffect(() => {
+        if (!pathRef.current || data?.type !== "causal") return;
+
+        const path = pathRef.current;
+        const pathLength = path.getTotalLength();
+        const midPoint = path.getPointAtLength(pathLength * 0.5);
+
+        // 计算切线角度
+        const tangentPoint = path.getPointAtLength(pathLength * 0.5 + 1);
+        const angle =
+            (Math.atan2(
+                tangentPoint.y - midPoint.y,
+                tangentPoint.x - midPoint.x
+            ) *
+                180) /
+            Math.PI;
+
+        setMarkerPosition({
+            x: midPoint.x,
+            y: midPoint.y,
+            angle,
+        });
+    }, [edgePath, data?.type]);
 
     const handleContextMenu = useCallback(
         (event: React.MouseEvent) => {
@@ -136,7 +166,6 @@ export function RelationEdge({
 
     return (
         <>
-            {/* 定义渐变和箭头标记 */}
             <defs>
                 <linearGradient
                     id="gradient"
@@ -174,22 +203,6 @@ export function RelationEdge({
                         stopColor="#CC33FF"
                     />
                 </linearGradient>
-
-                <marker
-                    id="arrowclosed"
-                    viewBox="0 0 10 10"
-                    refX="7"
-                    refY="5"
-                    markerWidth="10"
-                    markerHeight="10"
-                    markerUnits="userSpaceOnUse"
-                    orient="auto-start-reverse"
-                >
-                    <path
-                        d="M 0 0 L 10 5 L 0 10 z"
-                        fill="#333"
-                    />
-                </marker>
             </defs>
 
             <g
@@ -199,16 +212,26 @@ export function RelationEdge({
                 onMouseLeave={() => setIsHovered(false)}
                 onContextMenu={handleContextMenu}
             >
-                <BaseEdge
-                    id={id}
-                    path={edgePath}
+                {/* 主路径 */}
+                <path
+                    ref={pathRef}
+                    d={edgePath}
+                    fill="none"
                     style={getEdgeStyle(data!.type, isHovered, !!selected)}
-                    markerEnd={
-                        data?.type === "causal"
-                            ? "url(#arrowclosed)"
-                            : undefined
-                    }
                 />
+
+                {/* 在中间点绘制箭头（仅限因果关联） */}
+                {markerPosition && data?.type === "causal" && (
+                    <g
+                        transform={`translate(${markerPosition.x}, ${markerPosition.y}) rotate(${markerPosition.angle})`}
+                    >
+                        <path
+                            d="M0,-5L10,0L0,5Z"
+                            fill="#333"
+                            stroke="none"
+                        />
+                    </g>
+                )}
             </g>
 
             {menuPosition &&
@@ -238,6 +261,7 @@ function Menu({
         Edge<Relation>
     >();
     useViewport();
+
     return (
         <div
             className="fixed z-[9999] bg-white shadow-lg rounded-md py-1 min-w-[160px] border border-gray-200"

@@ -48,8 +48,6 @@ export function EditAffair({
     );
 }
 
-// ... 保持 EditAffairNotNull 组件不变 ...
-
 function EditAffairNotNull({
     affair,
     onDelete,

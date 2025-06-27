@@ -1,6 +1,7 @@
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
 import type { Affair } from "./types";
 
+// TODO: 标记没有编辑详情的
 export function AffairNode({ data }: NodeProps<Node<Affair>>) {
     return (
         <>
