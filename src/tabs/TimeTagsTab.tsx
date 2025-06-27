@@ -126,36 +126,6 @@ function parseDate(dateString: string): Date | null {
     return date;
 }
 
-function TimeTagDetail({ display }: { display: TimeTag }) {
-    const formatDate = (date: Date) => {
-        return date ? date.toLocaleDateString() : "-";
-    };
-
-    return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-4">
-                <div>
-                    <h3 className="text-lg font-semibold text-gray-800">基本信息</h3>
-                    <div className="mt-2 space-y-2">
-                        <div className="flex items-start">
-                            <span className="w-24 text-sm font-medium text-gray-600">名称:</span>
-                            <span className="text-sm text-gray-800">{display.name || "-"}</span>
-                        </div>
-                        <div className="flex items-start">
-                            <span className="w-24 text-sm font-medium text-gray-600">开始时间:</span>
-                            <span className="text-sm text-gray-800">{formatDate(display.rangeFrom)}</span>
-                        </div>
-                        <div className="flex items-start">
-                            <span className="w-24 text-sm font-medium text-gray-600">结束时间:</span>
-                            <span className="text-sm text-gray-800">{formatDate(display.rangeTo)}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-}
-
 export function TimeTagsTab() {
     const { timeTags, addTimeTag, deleteTimeTag, updateTimeTag } = useData();
 
@@ -186,7 +156,6 @@ export function TimeTagsTab() {
                 }
             ]}
             EditComponent={TimeTagEdit}
-            DetailComponent={TimeTagDetail}
         />
     );
 }

@@ -19,6 +19,7 @@ export function EditAffair({
 }) {
     const node = useNodesData<Node<Affair>>(editingAffair || "donotexist");
 
+    // TODO: show glowing bar on animation.
     return (
         <>
             <div
@@ -55,7 +56,7 @@ function EditAffairNotNull({
             <div className="w-full h-full overflow-auto pr-3">
                 <EditableTitle
                     title={affair.name}
-                    onSave={(newTitle) => {
+                    onChange={(newTitle) => {
                         updateNodeData(affair.id, { name: newTitle });
                     }}
                     className="my-2"
@@ -64,7 +65,7 @@ function EditAffairNotNull({
                 <div className="m-1">
                     <TaggedBox
                         title="事件详情"
-                        height={50}
+                        height="auto"
                     >
                         <EditableTextArea
                             value={affair.desc}

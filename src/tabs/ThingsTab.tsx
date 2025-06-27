@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { useState } from "react";
 import { v1 } from "uuid";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 type Column<T extends { id: string }> = {
     header: string;
@@ -21,7 +21,6 @@ type ThingsTabProps<T extends { id: string }> = {
         value: Omit<T, "id">;
         onChange: (newValue: Omit<T, "id">) => void;
     }>;
-    DetailComponent: React.FC<{ display: T }>;
 };
 
 export function ThingsTab<T extends { id: string }>({
@@ -32,7 +31,6 @@ export function ThingsTab<T extends { id: string }>({
     thingName,
     columns,
     EditComponent,
-    DetailComponent,
 }: ThingsTabProps<T>) {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [newThing, setNewThing] = useState<Omit<T, "id">>(
@@ -40,13 +38,6 @@ export function ThingsTab<T extends { id: string }>({
     );
     const [isAdding, setIsAdding] = useState(false);
     const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-
-    const handleEdit = (thing: T) => {
-        setIsAdding(false);
-        setEditingId(thing.id);
-        const { id: _, ...rest } = thing;
-        setNewThing(rest as Omit<T, "id">);
-    };
 
     const handleSave = () => {
         if (isAdding) {
@@ -169,13 +160,11 @@ export function ThingsTab<T extends { id: string }>({
                                                         : "展开详情"
                                                 }
                                             >
-                                                <ChevronRight
-                                                    className={`w-5 h-5 transition-transform duration-200 ${
-                                                        expandedIds.has(thing.id)
-                                                            ? "transform rotate-90"
-                                                            : ""
-                                                    }`}
-                                                />
+                                                {expandedIds.has(thing.id) ? (
+                                                    <ChevronDown className="w-5 h-5" />
+                                                ) : (
+                                                    <ChevronRight className="w-5 h-5" />
+                                                )}
                                             </button>
                                         </td>
                                         {columns.map((column) => (
@@ -191,7 +180,10 @@ export function ThingsTab<T extends { id: string }>({
                                                     title={
                                                         column.render
                                                             ? undefined
-                                                            : thing[column.key]?.toString() || "-"
+                                                            : thing[
+                                                                  column.key
+                                                              ]?.toString() ||
+                                                              "-"
                                                     }
                                                 >
                                                     {column.render
@@ -203,53 +195,57 @@ export function ThingsTab<T extends { id: string }>({
                                             </td>
                                         ))}
                                         <td className="w-36 px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                            {editingId === thing.id ? (
-                                                <span className="text-blue-500">
-                                                    编辑中...
-                                                </span>
-                                            ) : (
-                                                <div className="flex space-x-2">
-                                                    <button
-                                                        onClick={() =>
-                                                            handleEdit(thing)
-                                                        }
-                                                        className="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 transition-colors text-xs"
-                                                    >
-                                                        编辑
-                                                    </button>
-                                                    <button
-                                                        onClick={() =>
-                                                            deleteThing(thing.id)
-                                                        }
-                                                        className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-xs"
-                                                    >
-                                                        删除
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td
-                                            colSpan={columns.length + 2}
-                                            className="p-0"
-                                        >
-                                            <div
-                                                className={clsx(
-                                                    "overflow-y-auto transition-all duration-200 ease-in-out",
-                                                    expandedIds.has(thing.id)
-                                                        ? "max-h-96"
-                                                        : "max-h-0"
-                                                )}
-                                            >
-                                                <div className="p-4 bg-gray-50 border-t border-gray-200">
-                                                    <DetailComponent
-                                                        display={thing}
-                                                    />
-                                                </div>
+                                            <div className="flex space-x-2">
+                                                <button
+                                                    onClick={() =>
+                                                        deleteThing(thing.id)
+                                                    }
+                                                    className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-xs"
+                                                >
+                                                    删除
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
+                                    {expandedIds.has(thing.id) && (
+                                        <tr>
+                                            <td
+                                                colSpan={columns.length + 2}
+                                                className="p-0"
+                                            >
+                                                <div className="p-4 bg-gray-50 border-t border-gray-200">
+                                                    <div className="space-y-4">
+                                                        <h4 className="text-lg font-semibold">
+                                                            编辑{thingName}
+                                                        </h4>
+                                                        <EditComponent
+                                                            value={(() => {
+                                                                const {
+                                                                    id: _,
+                                                                    ...rest
+                                                                } = thing;
+                                                                return rest as Omit<
+                                                                    T,
+                                                                    "id"
+                                                                >;
+                                                            })()}
+                                                            onChange={(
+                                                                newValue
+                                                            ) => {
+                                                                updateThing(
+                                                                    thing.id,
+                                                                    {
+                                                                        ...thing,
+                                                                        ...newValue,
+                                                                    }
+                                                                );
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
                                 </>
                             ))}
                         </tbody>

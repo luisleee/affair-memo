@@ -3,15 +3,14 @@ import { SquarePen } from "lucide-react";
 
 export function EditableTitle({
     title,
-    onSave,
+    onChange,
     className = "",
 }: {
     title: string;
-    onSave: (newTitle: string) => void;
+    onChange: (newTitle: string) => void;
     className?: string;
 }) {
     const [isEditing, setIsEditing] = useState(false);
-    const [editedTitle, setEditedTitle] = useState(title);
     const inputRef = useRef<HTMLInputElement>(null);
 
     // 点击编辑时自动聚焦输入框
@@ -22,18 +21,10 @@ export function EditableTitle({
         }
     }, [isEditing]);
 
-    const handleSave = () => {
-        if (editedTitle.trim() !== title) {
-            onSave(editedTitle.trim());
-        }
-        setIsEditing(false);
-    };
-
     const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === "Enter") {
-            handleSave();
+            setIsEditing(false);
         } else if (e.key === "Escape") {
-            setEditedTitle(title);
             setIsEditing(false);
         }
     };
@@ -44,9 +35,9 @@ export function EditableTitle({
                 <input
                     ref={inputRef}
                     type="text"
-                    value={editedTitle}
-                    onChange={(e) => setEditedTitle(e.target.value)}
-                    onBlur={handleSave}
+                    value={title}
+                    onChange={(e) => onChange(e.target.value)}
+                    onBlur={() => setIsEditing(false)}
                     onKeyDown={handleKeyDown}
                     className="font-bold text-2xl border-b-2 border-blue-500 outline-none bg-transparent w-full pr-1"
                 />

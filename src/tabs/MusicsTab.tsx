@@ -58,44 +58,6 @@ function MusicEdit({
     );
 }
 
-function MusicDetail({ display }: { display: Music }) {
-    return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-4">
-                <div>
-                    <h3 className="text-lg font-semibold text-gray-800">基本信息</h3>
-                    <div className="mt-2 space-y-2">
-                        <div className="flex items-start">
-                            <span className="w-24 text-sm font-medium text-gray-600">名称:</span>
-                            <span className="text-sm text-gray-800">{display.name || "-"}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div className="space-y-4">
-                <div>
-                    <h3 className="text-lg font-semibold text-gray-800">歌词</h3>
-                    <div className="mt-2 p-3 bg-gray-100 rounded-md">
-                        <p className="text-sm text-gray-800 whitespace-pre-line">
-                            {display.lyrics || "暂无歌词"}
-                        </p>
-                    </div>
-                </div>
-                
-                <div>
-                    <h3 className="text-lg font-semibold text-gray-800">详细描述</h3>
-                    <div className="mt-2 p-3 bg-gray-100 rounded-md">
-                        <p className="text-sm text-gray-800 whitespace-pre-line">
-                            {display.desc || "暂无描述"}
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-}
-
 export function MusicsTab() {
     const { musics, addMusic, deleteMusic, updateMusic } = useData();
 
@@ -112,7 +74,6 @@ export function MusicsTab() {
                 { header: "歌词", key: "lyrics" },
             ]}
             EditComponent={MusicEdit}
-            DetailComponent={MusicDetail}
         />
     );
 }

@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useRef, useEffect, useState } from "react";
 
 export function EditableTextArea({
@@ -9,53 +10,62 @@ export function EditableTextArea({
     value?: string;
     placeholder?: string;
     onChange: (value: string) => void;
-
     className?: string;
 }) {
     const [isEditing, setIsEditing] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const displayRef = useRef<HTMLDivElement>(null);
+    const [height, setHeight] = useState("auto");
 
+    // 同步高度
+    useEffect(() => {
+        if (displayRef.current) {
+            const displayHeight = displayRef.current.clientHeight;
+            setHeight(`${Math.max(displayHeight, 40)}px`);
+        }
+    }, [value, isEditing]);
+
+    // 进入编辑模式时设置焦点
     useEffect(() => {
         if (isEditing && textareaRef.current) {
             textareaRef.current.focus();
+            // 初始高度设为显示区域高度
+            textareaRef.current.style.height = height;
         }
-    }, [isEditing]);
-
-    const handleSave = () => {
-        setIsEditing(false);
-    };
+    }, [isEditing, height]);
 
     return (
         <div className={`relative ${className}`}>
             {isEditing ? (
-                <>
-                    <textarea
-                        ref={textareaRef}
-                        value={value}
-                        onChange={(e) => onChange(e.target.value)}
-                        onBlur={handleSave}
-                        className="w-full h-full p-2 rounded-md bg-white border border-gray-300 focus:border-blue-500 outline-none"
-                        placeholder={placeholder}
-                    />
-                    <div className="absolute right-2 bottom-2 flex gap-1">
-                        <button
-                            onClick={handleSave}
-                            className="px-2 py-1 bg-blue-500 text-white rounded text-sm"
-                        >
-                            保存
-                        </button>
-                    </div>
-                </>
+                <textarea
+                    ref={textareaRef}
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                    onBlur={() => setIsEditing(false)}
+                    className="w-full p-2 rounded-md bg-white border border-gray-300 focus:border-blue-500 outline-none"
+                    placeholder={placeholder}
+                    style={{
+                        height,
+                        minHeight: "40px",
+                        resize: "vertical", // 允许垂直调整
+                    }}
+                />
             ) : (
                 <div
+                    ref={displayRef}
                     onClick={() => setIsEditing(true)}
-                    className={`cursor-text h-full p-2 rounded-md ${
+                    className={clsx(
+                        "cursor-text p-2 rounded-md overflow-y-auto",
+                        "min-h-[40px]", // 最小高度
                         value
                             ? "bg-zinc-200"
                             : "bg-zinc-100 italic text-zinc-600"
-                    }`}
+                    )}
+                    style={{ height }}
                 >
-                    {value || placeholder}
+                    <pre className="whitespace-pre-wrap font-sans">
+                        {value || placeholder}
+                    </pre>
                 </div>
             )}
         </div>

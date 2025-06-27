@@ -1,6 +1,5 @@
 import {
     Background,
-    ControlButton,
     Controls,
     ReactFlow,
     useEdgesState,
@@ -18,7 +17,6 @@ import { useCallback, useEffect, useRef } from "react";
 import { defaultRelation, emptyAffair } from "./utils";
 import { AffairNode } from "./AffairNode";
 import { RelationEdge } from "./RelationEdge";
-import { Save } from "lucide-react";
 import SuperJSON from "superjson";
 import { useDebounce } from "./hooks/useDebounce";
 import { useDoubleClick } from "./hooks/useDoubleClick";
@@ -142,7 +140,7 @@ export function Graph({ onNodeSelect }: GraphParam) {
                 if (selectedNodeRef.current) {
                     smoothCenterToFinalPosition(selected, 1);
                 } else {
-                    smoothCenterToFinalPosition(selected, 0.8);
+                    smoothCenterToFinalPosition(selected, 0.75);
                 }
 
                 selectedNodeRef.current = selected;
@@ -220,9 +218,7 @@ export function Graph({ onNodeSelect }: GraphParam) {
 
     return (
         <>
-            <div
-                className="w-full h-full"
-            >
+            <div className="w-full h-full">
                 <ReactFlow
                     nodes={nodes}
                     edges={edges}
@@ -238,13 +234,7 @@ export function Graph({ onNodeSelect }: GraphParam) {
                     selectNodesOnDrag={false}
                 >
                     <Background />
-                    <Controls>
-                        <ControlButton onClick={saveGraphData}>
-                            <Save
-                                style={{ strokeWidth: "2px", fill: "none" }}
-                            />
-                        </ControlButton>
-                    </Controls>
+                    <Controls></Controls>
                 </ReactFlow>
             </div>
         </>

@@ -9,12 +9,13 @@ export function MainTab() {
     const [editingAffairID, setEditAffairID] = useState<AffairID | null>(null);
     const editIsActive = !!editingAffairID;
     const { deleteElements } = useReactFlow();
+
     return (
         <div className="h-full w-full flex flex-row">
             <div
                 className={clsx(
                     "flex-shrink-0 transition-all duration-500 h-full",
-                    editIsActive ? "w-4/5" : "w-full"
+                    editIsActive ? "w-3/4" : "w-full"
                 )}
             >
                 <Graph onNodeSelect={(a) => setEditAffairID(a && a.id)} />
@@ -22,7 +23,7 @@ export function MainTab() {
             <div
                 className={clsx(
                     "flex-shrink-0 transition-all duration-500 h-full",
-                    editIsActive ? "w-1/5" : "w-0"
+                    editIsActive ? "w-1/4" : "w-0"
                 )}
             >
                 <EditAffair
