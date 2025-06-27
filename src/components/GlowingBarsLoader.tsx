@@ -1,5 +1,6 @@
 import clsx from "clsx";
 
+// TODO：太他妈难看了
 const GlowingBarsLoader = ({
     barCount = 10, // 横条数量
     barHeight = "h-4", // 单个横条高度

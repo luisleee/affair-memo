@@ -9,6 +9,7 @@ import { TaggedBox } from "./components/TaggedBox";
 import { EditableTitle } from "./components/EditableTitle";
 import { EditableTextArea } from "./components/EditableTextArea";
 import { DatePicker } from "./components/DatePicker";
+import { useEffect, useState } from "react";
 
 export function EditAffair({
     editingAffair,
@@ -18,28 +19,36 @@ export function EditAffair({
     onDelete: () => void;
 }) {
     const node = useNodesData<Node<Affair>>(editingAffair || "donotexist");
+    const [isTransitioning, setIsTransitioning] = useState(false);
 
-    // TODO: show glowing bar on animation.
+    useEffect(() => {
+        if (editingAffair) {
+            setIsTransitioning(true);
+            const timer = setTimeout(() => setIsTransitioning(false), 300);
+            return () => clearTimeout(timer);
+        }
+    }, [editingAffair]);
+
     return (
-        <>
-            <div
-                className={clsx(
-                    "bg-zinc-100 rounded-md shadow-lg shadow-pink-200 w-full h-full transition-all",
-                    node ? "pl-3 py-3" : "pl-0 py-3"
-                )}
-            >
-                {node ? (
-                    <EditAffairNotNull
-                        affair={node.data}
-                        onDelete={onDelete}
-                    />
-                ) : (
-                    <GlowingBarsLoader />
-                )}
-            </div>
-        </>
+        <div
+            className={clsx(
+                "bg-zinc-100 rounded-md shadow-lg shadow-pink-200 w-full h-full transition-all duration-300",
+                (node && !isTransitioning) ? "pl-3 py-3" : "pl-0 py-3"
+            )}
+        >
+            {(node && !isTransitioning) ? (
+                <EditAffairNotNull
+                    affair={node.data}
+                    onDelete={onDelete}
+                />
+            ) : (
+                <GlowingBarsLoader />
+            )}
+        </div>
     );
 }
+
+// ... 保持 EditAffairNotNull 组件不变 ...
 
 function EditAffairNotNull({
     affair,
