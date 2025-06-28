@@ -27,21 +27,32 @@ function labelForRelationType(type: Relation["type"]) {
 function getEdgeStyle(
     type: Relation["type"],
     isHovered: boolean,
-    selected: boolean
+    selected: boolean,
+    pathLength?: number,
+    edgeId?: string
 ) {
-    const baseStyle = {
-        strokeWidth: `${(selected ? 2 : 1) + (isHovered ? 1 : 0)}px`,
-    };
-
+    const strokeWidth = (selected ? 2 : 1) + (isHovered ? 1 : 0);
+    
     switch (type) {
         case "dramatic":
-            return { ...baseStyle, stroke: "url(#gradient)" };
+            return { 
+                strokeWidth: `${strokeWidth}px`,
+                stroke: `url(#gradient-${edgeId})`,
+                strokeDasharray: pathLength ? `${pathLength}` : undefined,
+                strokeDashoffset: 0
+            };
         case "causal":
-            return { ...baseStyle, stroke: selected ? "black" : "gray" };
+            return { 
+                strokeWidth: `${strokeWidth}px`,
+                stroke: selected ? "black" : "gray" 
+            };
         case "trivial":
-            return { ...baseStyle, stroke: selected ? "black" : "gray" };
+            return { 
+                strokeWidth: `${strokeWidth}px`,
+                stroke: selected ? "black" : "gray" 
+            };
         default:
-            return baseStyle;
+            return { strokeWidth: `${strokeWidth}px` };
     }
 }
 
@@ -79,30 +90,36 @@ export function RelationEdge({
         y: number;
         angle: number;
     } | null>(null);
+    const [pathLength, setPathLength] = useState(0);
 
-    // 计算路径中间点的位置和角度
+    // 计算渐变旋转角度
+    const gradientAngle = (Math.atan2(targetY - sourceY, targetX - sourceX) * 180) / Math.PI;
+
+    // 计算路径长度和中间点
     useEffect(() => {
-        if (!pathRef.current || data?.type !== "causal") return;
+        if (!pathRef.current) return;
 
         const path = pathRef.current;
-        const pathLength = path.getTotalLength();
-        const midPoint = path.getPointAtLength(pathLength * 0.5);
+        const length = path.getTotalLength();
+        setPathLength(length);
 
-        // 计算切线角度
-        const tangentPoint = path.getPointAtLength(pathLength * 0.5 + 1);
-        const angle =
-            (Math.atan2(
-                tangentPoint.y - midPoint.y,
-                tangentPoint.x - midPoint.x
-            ) *
-                180) /
-            Math.PI;
+        if (data?.type === "causal") {
+            const midPoint = path.getPointAtLength(length * 0.5);
+            const tangentPoint = path.getPointAtLength(length * 0.5 + 1);
+            const angle =
+                (Math.atan2(
+                    tangentPoint.y - midPoint.y,
+                    tangentPoint.x - midPoint.x
+                ) *
+                    180) /
+                Math.PI;
 
-        setMarkerPosition({
-            x: midPoint.x,
-            y: midPoint.y,
-            angle,
-        });
+            setMarkerPosition({
+                x: midPoint.x,
+                y: midPoint.y,
+                angle,
+            });
+        }
     }, [edgePath, data?.type]);
 
     const handleContextMenu = useCallback(
@@ -167,42 +184,26 @@ export function RelationEdge({
     return (
         <>
             <defs>
-                <linearGradient
-                    id="gradient"
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="0%"
-                >
-                    <stop
-                        offset="0%"
-                        stopColor="#FF3366"
-                    />
-                    <stop
-                        offset="16.6%"
-                        stopColor="#FF6633"
-                    />
-                    <stop
-                        offset="33.3%"
-                        stopColor="#FFCC33"
-                    />
-                    <stop
-                        offset="50%"
-                        stopColor="#33CC33"
-                    />
-                    <stop
-                        offset="66.6%"
-                        stopColor="#3399FF"
-                    />
-                    <stop
-                        offset="83.3%"
-                        stopColor="#9966FF"
-                    />
-                    <stop
-                        offset="100%"
-                        stopColor="#CC33FF"
-                    />
-                </linearGradient>
+                {/* 为每条戏剧性边创建独立的渐变 */}
+                {data?.type === "dramatic" && (
+                    <linearGradient
+                        id={`gradient-${id}`}
+                        x1="0%"
+                        y1="0%"
+                        x2="100%"
+                        y2="0%"
+                        gradientUnits="objectBoundingBox"
+                        gradientTransform={`rotate(${gradientAngle} 0.5 0.5)`}
+                    >
+                        <stop offset="0%" stopColor="#FF3366" />
+                        <stop offset="16.6%" stopColor="#FF6633" />
+                        <stop offset="33.3%" stopColor="#FFCC33" />
+                        <stop offset="50%" stopColor="#33CC33" />
+                        <stop offset="66.6%" stopColor="#3399FF" />
+                        <stop offset="83.3%" stopColor="#9966FF" />
+                        <stop offset="100%" stopColor="#CC33FF" />
+                    </linearGradient>
+                )}
             </defs>
 
             <g
@@ -212,12 +213,20 @@ export function RelationEdge({
                 onMouseLeave={() => setIsHovered(false)}
                 onContextMenu={handleContextMenu}
             >
-                {/* 主路径 */}
+                {/* 背景路径（用于点击和悬停） */}
+                <path
+                    d={edgePath}
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth={20}
+                />
+
+                {/* 主路径 - 用于显示 */}
                 <path
                     ref={pathRef}
                     d={edgePath}
                     fill="none"
-                    style={getEdgeStyle(data!.type, isHovered, !!selected)}
+                    style={getEdgeStyle(data!.type, isHovered, !!selected, pathLength, id)}
                 />
 
                 {/* 在中间点绘制箭头（仅限因果关联） */}
