@@ -1,14 +1,28 @@
 import { Graph } from "../Graph";
 import { useState } from "react";
-import type { AffairID } from "../types";
+import type { AffairID, Affair } from "../types";
 import { EditAffair } from "../EditAffair";
 import { clsx } from "clsx";
 import { useReactFlow } from "@xyflow/react";
 
 export function MainTab() {
-    const [editingAffairID, setEditAffairID] = useState<AffairID | null>(null);
-    const editIsActive = !!editingAffairID;
+    const [editingAffairs, setEditingAffairs] = useState<Affair[]>([]);
+    const editIsActive = editingAffairs.length > 0;
     const { deleteElements } = useReactFlow();
+
+    const handleNodeSelect = (affairs: Affair[]) => {
+        setEditingAffairs(affairs);
+    };
+
+    const handleDelete = (affairId: AffairID) => {
+        setEditingAffairs(prev => prev.filter(affair => affair.id !== affairId));
+        
+        deleteElements({
+            nodes: [{ id: affairId }],
+        });
+    };
+
+    const editingAffairIds = editingAffairs.map(affair => affair.id);
 
     return (
         <div className="h-full w-full flex flex-row">
@@ -18,7 +32,7 @@ export function MainTab() {
                     editIsActive ? "w-3/4" : "w-full"
                 )}
             >
-                <Graph onNodeSelect={(a) => setEditAffairID(a && a.id)} />
+                <Graph onNodeSelect={handleNodeSelect} />
             </div>
             <div
                 className={clsx(
@@ -27,15 +41,9 @@ export function MainTab() {
                 )}
             >
                 <EditAffair
-                    editingAffair={editingAffairID}
-                    onDelete={() => {
-                        if (!editingAffairID) return;
-
-                        deleteElements({
-                            nodes: [{ id: editingAffairID }],
-                        });
-                        setEditAffairID(null);
-                    }}
+                    editingAffairs={editingAffairIds}
+                    onDelete={handleDelete}
+                    isVisible={editIsActive}
                 />
             </div>
         </div>

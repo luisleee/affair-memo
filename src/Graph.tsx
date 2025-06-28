@@ -49,11 +49,11 @@ const relationToEdge = (
 });
 
 type GraphParam = {
-    onNodeSelect: (affair: Affair | null) => void;
+    onNodeSelect: (affairs: Affair[]) => void;
 };
 
 export function Graph({ onNodeSelect }: GraphParam) {
-    const selectedNodeRef = useRef<Node<Affair> | null>(null);
+    const selectedNodesRef = useRef<Node<Affair>[]>([]);
 
     const { screenToFlowPosition, getViewport, toObject, setViewport } =
         useReactFlow();
@@ -93,23 +93,27 @@ export function Graph({ onNodeSelect }: GraphParam) {
         }
     );
 
-    const smoothCenterToFinalPosition = useCallback(
-        (targetNode: Node<Affair>, factor: number) => {
+    const smoothCenterToNodes = useCallback(
+        (targetNodes: Node<Affair>[], factor: number) => {
+            if (targetNodes.length === 0) return;
+
             const flowElement = document.querySelector(".react-flow");
             if (!flowElement) return;
 
             const startRect = flowElement.getBoundingClientRect();
-
             const startViewport = getViewport();
+
+            // 计算所有选中节点的中心点
+            const centerX = targetNodes.reduce((sum, node) => sum + node.position.x, 0) / targetNodes.length;
+            const centerY = targetNodes.reduce((sum, node) => sum + node.position.y, 0) / targetNodes.length;
 
             // 预计算最终状态
             const finalWidth = startRect.width * factor;
             const finalCenterX = finalWidth / 2;
             const finalCenterY = startRect.height / 2;
 
-            const nodePosition = targetNode.position;
-            const targetX = finalCenterX - nodePosition.x * startViewport.zoom;
-            const targetY = finalCenterY - nodePosition.y * startViewport.zoom;
+            const targetX = finalCenterX - centerX * startViewport.zoom;
+            const targetY = finalCenterY - centerY * startViewport.zoom;
 
             // 使用自定义动画确保与CSS动画同步
             const startTime = performance.now();
@@ -145,30 +149,37 @@ export function Graph({ onNodeSelect }: GraphParam) {
         [getViewport, setViewport]
     );
 
-    // TODO: multiple selection
-    const lastSelection = useRef<string | null>(null);
+    const lastSelectionIds = useRef<Set<string>>(new Set());
     const onSelectionChange = useCallback(
         (selection: OnSelectionChangeParams<Node<Affair>, Edge<Relation>>) => {
-            if (selection.nodes.length) {
-                const selected = selection.nodes[0];
-                if (selected.data.id === lastSelection.current) return;
+            const currentSelectionIds = new Set(selection.nodes.map(node => node.id));
+            
+            // 检查选择是否发生变化
+            const hasChanged = 
+                currentSelectionIds.size !== lastSelectionIds.current.size ||
+                Array.from(currentSelectionIds).some(id => !lastSelectionIds.current.has(id));
 
-                if (selectedNodeRef.current) {
-                    smoothCenterToFinalPosition(selected, 1);
+            if (!hasChanged) return;
+
+            if (selection.nodes.length > 0) {
+                const hadPreviousSelection = selectedNodesRef.current.length > 0;
+                
+                if (hadPreviousSelection) {
+                    smoothCenterToNodes(selection.nodes, 1);
                 } else {
-                    smoothCenterToFinalPosition(selected, 0.75);
+                    smoothCenterToNodes(selection.nodes, 0.75);
                 }
 
-                selectedNodeRef.current = selected;
-                lastSelection.current = selected.data.id;
-                onNodeSelect(selected.data);
+                selectedNodesRef.current = selection.nodes;
+                lastSelectionIds.current = currentSelectionIds;
+                onNodeSelect(selection.nodes.map(node => node.data));
             } else {
-                selectedNodeRef.current = null;
-                lastSelection.current = null;
-                onNodeSelect(null);
+                selectedNodesRef.current = [];
+                lastSelectionIds.current = new Set();
+                onNodeSelect([]);
             }
         },
-        [onNodeSelect, smoothCenterToFinalPosition]
+        [onNodeSelect, smoothCenterToNodes]
     );
 
     const onEdgeDoubleClick = useCallback(
@@ -220,7 +231,7 @@ export function Graph({ onNodeSelect }: GraphParam) {
         } catch (e) {
             console.log(e);
         } finally {
-            // Do smoething
+            // Do something
         }
     }, [setEdges, setNodes, setViewport]);
 
@@ -246,7 +257,6 @@ export function Graph({ onNodeSelect }: GraphParam) {
                     onSelectionChange={onSelectionChange}
                     onEdgeDoubleClick={onEdgeDoubleClick}
                     onPaneContextMenu={handleRightClick}
-                    multiSelectionKeyCode={null}
                     selectNodesOnDrag={false}
                 >
                     <Background />
