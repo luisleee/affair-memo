@@ -8,7 +8,7 @@ import {
     useViewport,
 } from "@xyflow/react";
 import type { Affair, Relation } from "./types";
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import ReactDOM from "react-dom";
 
 function labelForRelationType(type: Relation["type"]) {
@@ -32,32 +32,106 @@ function getEdgeStyle(
     edgeId?: string
 ) {
     const strokeWidth = (selected ? 2 : 1) + (isHovered ? 1 : 0);
-    
+
     switch (type) {
         case "dramatic":
-            return { 
+            return {
                 strokeWidth: `${strokeWidth}px`,
                 stroke: `url(#gradient-${edgeId})`,
                 strokeDasharray: pathLength ? `${pathLength}` : undefined,
-                strokeDashoffset: 0
+                strokeDashoffset: 0,
             };
         case "causal":
-            return { 
+            return {
                 strokeWidth: `${strokeWidth}px`,
-                stroke: selected ? "black" : "gray" 
+                stroke: selected ? "black" : "gray",
             };
         case "trivial":
-            return { 
+            return {
                 strokeWidth: `${strokeWidth}px`,
-                stroke: selected ? "black" : "gray" 
+                stroke: selected ? "black" : "gray",
             };
         default:
             return { strokeWidth: `${strokeWidth}px` };
     }
 }
 
+function calculateEdgeOffset(
+    edges: Edge<Relation>[],
+    currentEdgeId: string,
+    sourceNodeId: string,
+    targetNodeId: string,
+) {
+    // 获取与源handle相关的所有边（包括作为源或目标的情况）
+    const matchSource = (nodeId: string) => {
+        return edges.filter((edge) => {
+            return edge.source === nodeId;
+        });
+    };
+
+    const matchTarget = (nodeId: string) => {
+        return edges.filter((edge) => {
+            return edge.target === nodeId;
+        });
+    };
+
+    // 计算handle的偏移量
+    const calculateOffsetForHandle = (
+        relatedEdges: Edge<Relation>[],
+        currentEdgeId: string,
+        maxOffset: number = 20
+    ) => {
+        if (relatedEdges.length <= 1) {
+            return 0;
+        }
+
+        // 按ID排序确保一致的偏移
+        relatedEdges.sort((a, b) => a.id.localeCompare(b.id));
+        
+        const currentIndex = relatedEdges.findIndex(
+            (edge) => edge.id === currentEdgeId
+        );
+        
+        if (currentIndex === -1) {
+            return 0;
+        }
+
+        const totalEdges = relatedEdges.length;
+        const offsetStep = (2 * maxOffset) / (totalEdges - 1);
+        return currentIndex * offsetStep - maxOffset;
+    };
+
+    // 分别计算源和目标的偏移量
+    const sourceRelatedEdges = matchSource(sourceNodeId);
+    const targetRelatedEdges = matchTarget(targetNodeId);
+
+    const sourceOffset = calculateOffsetForHandle(sourceRelatedEdges, currentEdgeId);
+    const targetOffset = calculateOffsetForHandle(targetRelatedEdges, currentEdgeId);
+
+    return {
+        sourceOffset,
+        targetOffset,
+    };
+}
+
+// 应用偏移到坐标
+function applyOffset(x: number, y: number, position: string, offset: number) {
+    switch (position) {
+        case "top":
+        case "bottom":
+            return { x: x + offset, y };
+        case "left":
+        case "right":
+            return { x, y: y + offset };
+        default:
+            return { x, y };
+    }
+}
+
 export function RelationEdge({
     id,
+    source,
+    target,
     sourceX,
     sourceY,
     sourcePosition,
@@ -67,19 +141,64 @@ export function RelationEdge({
     data,
     selected,
 }: EdgeProps<Edge<Relation>>) {
-    const [edgePath] = getSmoothStepPath({
+    const { getEdges, updateEdgeData, deleteElements, screenToFlowPosition } =
+        useReactFlow<RFNode<Affair>, Edge<Relation>>();
+
+    const edges = getEdges();
+    const relevantEdgeData = edges
+        .filter(
+            (edge) =>
+                (edge.source === source ) ||
+                (edge.target === target ) ||
+                (edge.source === target ) ||
+                (edge.target === source )
+        )
+        .map(
+            (e) =>
+                `${e.id}-${e.source}-${e.target}-${e.sourceHandle}-${e.targetHandle}`
+        )
+        .join("|");
+    const { sourceOffset, targetOffset } = useMemo(() => {
+        return calculateEdgeOffset(
+            edges,
+            id,
+            source,
+            target
+        );
+        // update when relevant edges change
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [
+        getEdges,
+        id,
+        source,
+        target,
+        relevantEdgeData,
+    ]);
+
+    // 应用偏移后的坐标
+    const adjustedSource = applyOffset(
         sourceX,
         sourceY,
+        sourcePosition,
+        sourceOffset
+    );
+    const adjustedTarget = applyOffset(
         targetX,
         targetY,
+        targetPosition,
+        targetOffset
+    );
+
+    const [edgePath] = getSmoothStepPath({
+        sourceX: adjustedSource.x,
+        sourceY: adjustedSource.y,
+        targetX: adjustedTarget.x,
+        targetY: adjustedTarget.y,
         sourcePosition,
         targetPosition,
         borderRadius: 10,
         offset: 20,
     });
-
-    const { updateEdgeData, deleteElements, screenToFlowPosition } =
-        useReactFlow<RFNode<Affair>, Edge<Relation>>();
 
     const [isHovered, setIsHovered] = useState(false);
     const [menuPosition, setMenuPosition] = useState<XYPosition | null>(null);
@@ -92,8 +211,14 @@ export function RelationEdge({
     } | null>(null);
     const [pathLength, setPathLength] = useState(0);
 
-    // 计算渐变旋转角度
-    const gradientAngle = (Math.atan2(targetY - sourceY, targetX - sourceX) * 180) / Math.PI;
+    // 计算渐变旋转角度（使用调整后的坐标）
+    const gradientAngle =
+        (Math.atan2(
+            adjustedTarget.y - adjustedSource.y,
+            adjustedTarget.x - adjustedSource.x
+        ) *
+            180) /
+        Math.PI;
 
     // 计算路径长度和中间点
     useEffect(() => {
@@ -195,13 +320,34 @@ export function RelationEdge({
                         gradientUnits="objectBoundingBox"
                         gradientTransform={`rotate(${gradientAngle} 0.5 0.5)`}
                     >
-                        <stop offset="0%" stopColor="#FF3366" />
-                        <stop offset="16.6%" stopColor="#FF6633" />
-                        <stop offset="33.3%" stopColor="#FFCC33" />
-                        <stop offset="50%" stopColor="#33CC33" />
-                        <stop offset="66.6%" stopColor="#3399FF" />
-                        <stop offset="83.3%" stopColor="#9966FF" />
-                        <stop offset="100%" stopColor="#CC33FF" />
+                        <stop
+                            offset="0%"
+                            stopColor="#FF3366"
+                        />
+                        <stop
+                            offset="16.6%"
+                            stopColor="#FF6633"
+                        />
+                        <stop
+                            offset="33.3%"
+                            stopColor="#FFCC33"
+                        />
+                        <stop
+                            offset="50%"
+                            stopColor="#33CC33"
+                        />
+                        <stop
+                            offset="66.6%"
+                            stopColor="#3399FF"
+                        />
+                        <stop
+                            offset="83.3%"
+                            stopColor="#9966FF"
+                        />
+                        <stop
+                            offset="100%"
+                            stopColor="#CC33FF"
+                        />
                     </linearGradient>
                 )}
             </defs>
@@ -226,7 +372,13 @@ export function RelationEdge({
                     ref={pathRef}
                     d={edgePath}
                     fill="none"
-                    style={getEdgeStyle(data!.type, isHovered, !!selected, pathLength, id)}
+                    style={getEdgeStyle(
+                        data!.type,
+                        isHovered,
+                        !!selected,
+                        pathLength,
+                        id
+                    )}
                 />
 
                 {/* 在中间点绘制箭头（仅限因果关联） */}

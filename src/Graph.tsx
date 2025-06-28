@@ -36,8 +36,14 @@ const affairToNode = (affair: Affair, position: XYPosition): Node<Affair> => ({
     position,
 });
 
-const relationToEdge = (relation: Relation): Edge<Relation> => ({
+const relationToEdge = (
+    relation: Relation,
+    sourceHandle: string | null,
+    targetHandle: string | null
+): Edge<Relation> => ({
     ...relation,
+    sourceHandle,
+    targetHandle,
     data: relation,
     type: "relationEdge",
 });
@@ -62,7 +68,15 @@ export function Graph({ onNodeSelect }: GraphParam) {
                 conn.target as AffairID
             );
 
-            setEdges((eds) => [...eds, relationToEdge(rel)]);
+            const edgeWithHandles = relationToEdge(
+                {
+                    ...rel,
+                },
+                conn.sourceHandle,
+                conn.targetHandle
+            );
+
+            setEdges((eds) => [...eds, edgeWithHandles]);
         },
         [setEdges]
     );

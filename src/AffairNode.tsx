@@ -9,6 +9,7 @@ export function AffairNode({ data }: NodeProps<Node<Affair>>) {
                 <Handle
                     type="target"
                     position={Position.Top}
+                    id={`${data.id}-target`}
                 />
                 <div>
                     <p className="font-bold text-2xl">{data.name}</p>
@@ -16,7 +17,7 @@ export function AffairNode({ data }: NodeProps<Node<Affair>>) {
                 <Handle
                     type="source"
                     position={Position.Bottom}
-                    
+                    id={`${data.id}-source`}
                 />
             </div>
         </>
