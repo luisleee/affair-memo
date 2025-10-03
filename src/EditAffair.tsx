@@ -1,9 +1,20 @@
 import { useNodesData, useReactFlow } from "@xyflow/react";
 import type { Edge, Node } from "@xyflow/react";
-import type { Affair, AffairID, Relation } from "./types";
+import type {
+    Affair,
+    AffairID,
+    Music,
+    MusicID,
+    Person,
+    PersonID,
+    Place,
+    PlaceID,
+    Relation,
+    TimeTag,
+    TimeTagID,
+} from "./types";
 import GlowingBarsLoader from "./components/GlowingBarsLoader";
 import clsx from "clsx";
-import TagMultiSelect from "./components/TagMultiSelect";
 import { useData } from "./hooks/DataContext";
 import { TaggedBox } from "./components/TaggedBox";
 import { EditableTitle } from "./components/EditableTitle";
@@ -12,6 +23,8 @@ import { DatePicker } from "./components/DatePicker";
 import { useEffect, useState } from "react";
 
 import { SliderPicker } from "react-color";
+import { TagMultiInput } from "./components/TagMultiInput";
+import { v1 } from "uuid";
 
 // 可展开组件
 function Expandable({
@@ -167,11 +180,33 @@ function EditAffairContent({
     affair: Affair;
     onDelete: () => void;
 }) {
-    const { persons, places, musics, timeTags } = useData();
+    const {
+        persons,
+        places,
+        musics,
+        timeTags,
+        addPerson,
+        addMusic,
+        addPlace,
+        addTimeTag,
+    } = useData();
     const { updateNodeData } = useReactFlow<Node<Affair>, Edge<Relation>>();
     const updateCurrent = (dataUpdate: Partial<Affair>) => {
         updateNodeData(affair.id, { ...dataUpdate, edited: true });
     };
+
+    // TODO: better
+    const filterSuggestedPersons = (input: string) =>
+        Object.values(persons).filter((p) => p.name.includes(input));
+
+    const filterSuggestedMusics = (input: string) =>
+        Object.values(musics).filter((m) => m.name.includes(input));
+
+    const filterSuggestedPlaces = (input: string) =>
+        Object.values(places).filter((p) => p.name.includes(input));
+
+    const filterSuggestedTimeTags = (input: string) =>
+        Object.values(timeTags).filter((t) => t.name.includes(input));
 
     return (
         <div className="space-y-4">
@@ -223,51 +258,95 @@ function EditAffairContent({
                 />
             </TaggedBox>
 
-            <TagMultiSelect
-                title="时间节点"
-                placeholder="事件发生的时间节点"
+            <TagMultiInput<TimeTag>
+                title="时间"
+                placeholder="添加时间..."
                 selectedTagIds={affair.timeTagIds}
-                availableTags={timeTags}
+                things={timeTags}
+                filterSuggestedTags={filterSuggestedTimeTags}
                 onUpdate={(timeTagIds) => {
                     updateCurrent({
                         timeTagIds,
                     });
                 }}
+                onCreate={(name) => {
+                    const newTimeTag = {
+                        id: v1() as TimeTagID,
+                        name,
+                        desc: "",
+                        rangeFrom: new Date(0),
+                        rangeTo: new Date(),
+                    };
+                    addTimeTag(newTimeTag);
+                    return newTimeTag;
+                }}
             />
 
-            <TagMultiSelect
+            <TagMultiInput<Place>
                 title="地点"
-                placeholder="事件发生的地点"
+                placeholder="添加地点..."
                 selectedTagIds={affair.placeIds}
-                availableTags={places}
+                things={places}
+                filterSuggestedTags={filterSuggestedPlaces}
                 onUpdate={(placeIds) => {
                     updateCurrent({
                         placeIds,
                     });
                 }}
+                onCreate={(name) => {
+                    const newPlace = {
+                        id: v1() as PlaceID,
+                        name,
+                        desc: "",
+                    };
+                    addPlace(newPlace);
+                    return newPlace;
+                }}
             />
 
-            <TagMultiSelect
+            <TagMultiInput<Person>
                 title="相关人物"
-                placeholder="事件相关的风云人物"
+                placeholder="添加人物..."
                 selectedTagIds={affair.personIds}
-                availableTags={persons}
+                things={persons}
+                filterSuggestedTags={filterSuggestedPersons}
                 onUpdate={(personIds) => {
                     updateCurrent({
                         personIds,
                     });
                 }}
+                onCreate={(name) => {
+                    const newPerson = {
+                        id: v1() as PersonID,
+                        name,
+                        nickName: "",
+                        desc: "",
+                    };
+                    addPerson(newPerson);
+                    return newPerson;
+                }}
             />
 
-            <TagMultiSelect
-                title="相关曲目"
-                placeholder="事件相关的精彩曲目"
+            <TagMultiInput<Music>
+                title="相关音乐"
+                placeholder="添加音乐..."
                 selectedTagIds={affair.musicIds}
-                availableTags={musics}
+                things={musics}
+                filterSuggestedTags={filterSuggestedMusics}
                 onUpdate={(musicIds) => {
                     updateCurrent({
                         musicIds,
                     });
+                }}
+                onCreate={(name) => {
+                    const newMusic = {
+                        id: v1() as MusicID,
+                        name,
+                        desc: "",
+                        lyrics: "",
+                    };
+                    addMusic(newMusic);
+                    return newMusic;
                 }}
             />
 
