@@ -2,13 +2,16 @@ export type Affair = {
     id: AffairID;
     name: string;
     desc: string;
+
     preciseTime?: Date;
     placeIds: PlaceID[];
     personIds: PersonID[];
     musicIds: MusicID[];
     timeTagIds: TimeTagID[];
+
+    color?: string;
+    edited: boolean;
 };
-// TODO: add color
 
 export type Relation = {
     id: RelationID;

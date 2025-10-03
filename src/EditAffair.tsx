@@ -11,6 +11,8 @@ import { EditableTextArea } from "./components/EditableTextArea";
 import { DatePicker } from "./components/DatePicker";
 import { useEffect, useState } from "react";
 
+import { SliderPicker } from "react-color";
+
 // 可展开组件
 function Expandable({
     title,
@@ -26,7 +28,12 @@ function Expandable({
     const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
     return (
-        <div className={clsx("border border-gray-200 rounded-md mb-2", className)}>
+        <div
+            className={clsx(
+                "border border-gray-200 rounded-md mb-2",
+                className
+            )}
+        >
             <button
                 className="w-full px-4 py-3 text-left bg-gray-50 hover:bg-gray-100 transition-colors duration-200 flex items-center justify-between rounded-t-md"
                 onClick={() => setIsExpanded(!isExpanded)}
@@ -41,24 +48,28 @@ function Expandable({
                     stroke="currentColor"
                     viewBox="0 0 24 24"
                 >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 9l-7 7-7-7"
+                    />
                 </svg>
             </button>
             <div
                 className={clsx(
                     "overflow-y-auto transition-all duration-300 ease-in-out",
-                    isExpanded ? "max-h-screen opacity-100" : "max-h-0 opacity-0"
+                    isExpanded
+                        ? "max-h-screen opacity-100"
+                        : "max-h-0 opacity-0"
                 )}
             >
-                <div className="p-4 border-t border-gray-200">
-                    {children}
-                </div>
+                <div className="p-4 border-t border-gray-200">{children}</div>
             </div>
         </div>
     );
 }
 
-// TODO: 优化弹出/过渡逻辑
 export function EditAffair({
     editingAffairs,
     onDelete,
@@ -80,7 +91,7 @@ export function EditAffair({
             const timer = setTimeout(() => {
                 setIsTransitioning(false);
                 setShouldShowLoader(false);
-            }, 300);
+            }, 100);
             return () => clearTimeout(timer);
         } else if (editingAffairs.length > 0) {
             // 有内容时的过渡
@@ -100,7 +111,7 @@ export function EditAffair({
     return (
         <div
             className={clsx(
-                "bg-zinc-100 rounded-md shadow-lg shadow-pink-200 w-full h-full transition-all duration-300",
+                "bg-zinc-100 rounded-md shadow-lg shadow-pink-200 w-full h-full transition-all duration-100",
                 showContent ? "pl-3 py-3" : "pl-0 py-3"
             )}
         >
@@ -128,7 +139,7 @@ function EditAffairsList({
     return (
         <div className="w-full h-full overflow-auto pr-3">
             {affairIds.map((affairId, index) => {
-                const node = nodesData.find(n => n?.id === affairId);
+                const node = nodesData.find((n) => n?.id === affairId);
                 if (!node) return null;
 
                 return (
@@ -158,13 +169,16 @@ function EditAffairContent({
 }) {
     const { persons, places, musics, timeTags } = useData();
     const { updateNodeData } = useReactFlow<Node<Affair>, Edge<Relation>>();
+    const updateCurrent = (dataUpdate: Partial<Affair>) => {
+        updateNodeData(affair.id, { ...dataUpdate, edited: true });
+    };
 
     return (
         <div className="space-y-4">
             <EditableTitle
                 title={affair.name}
                 onChange={(newTitle) => {
-                    updateNodeData(affair.id, { name: newTitle });
+                    updateCurrent({ name: newTitle });
                 }}
                 className="mb-4"
             />
@@ -177,9 +191,21 @@ function EditAffairContent({
                     value={affair.desc}
                     placeholder="事件的梗概"
                     onChange={(newDesc) => {
-                        updateNodeData(affair.id, { desc: newDesc });
+                        updateCurrent({ desc: newDesc });
                     }}
                     className="h-full"
+                />
+            </TaggedBox>
+
+            <TaggedBox
+                title="事件颜色"
+                height="auto"
+            >
+                <SliderPicker
+                    color={affair.color}
+                    onChangeComplete={(color) => {
+                        updateCurrent({ color: color.hex });
+                    }}
                 />
             </TaggedBox>
 
@@ -190,7 +216,7 @@ function EditAffairContent({
                 <DatePicker
                     value={affair.preciseTime}
                     onChange={(date) => {
-                        updateNodeData(affair.id, {
+                        updateCurrent({
                             preciseTime: date,
                         });
                     }}
@@ -203,7 +229,7 @@ function EditAffairContent({
                 selectedTagIds={affair.timeTagIds}
                 availableTags={timeTags}
                 onUpdate={(timeTagIds) => {
-                    updateNodeData(affair.id, {
+                    updateCurrent({
                         timeTagIds,
                     });
                 }}
@@ -215,7 +241,7 @@ function EditAffairContent({
                 selectedTagIds={affair.placeIds}
                 availableTags={places}
                 onUpdate={(placeIds) => {
-                    updateNodeData(affair.id, {
+                    updateCurrent({
                         placeIds,
                     });
                 }}
@@ -227,7 +253,7 @@ function EditAffairContent({
                 selectedTagIds={affair.personIds}
                 availableTags={persons}
                 onUpdate={(personIds) => {
-                    updateNodeData(affair.id, {
+                    updateCurrent({
                         personIds,
                     });
                 }}
@@ -239,7 +265,7 @@ function EditAffairContent({
                 selectedTagIds={affair.musicIds}
                 availableTags={musics}
                 onUpdate={(musicIds) => {
-                    updateNodeData(affair.id, {
+                    updateCurrent({
                         musicIds,
                     });
                 }}

@@ -20,6 +20,7 @@ import { RelationEdge } from "./RelationEdge";
 import SuperJSON from "superjson";
 import { useDebounce } from "./hooks/useDebounce";
 import { useDoubleClick } from "./hooks/useDoubleClick";
+import { SmoothCenterContext } from "./hooks/SmoothCenterContext";
 
 const nodeTypes = {
     affairNode: AffairNode,
@@ -104,8 +105,12 @@ export function Graph({ onNodeSelect }: GraphParam) {
             const startViewport = getViewport();
 
             // 计算所有选中节点的中心点
-            const centerX = targetNodes.reduce((sum, node) => sum + node.position.x, 0) / targetNodes.length;
-            const centerY = targetNodes.reduce((sum, node) => sum + node.position.y, 0) / targetNodes.length;
+            const centerX =
+                targetNodes.reduce((sum, node) => sum + node.position.x, 0) /
+                targetNodes.length;
+            const centerY =
+                targetNodes.reduce((sum, node) => sum + node.position.y, 0) /
+                targetNodes.length;
 
             // 预计算最终状态
             const finalWidth = startRect.width * factor;
@@ -152,18 +157,23 @@ export function Graph({ onNodeSelect }: GraphParam) {
     const lastSelectionIds = useRef<Set<string>>(new Set());
     const onSelectionChange = useCallback(
         (selection: OnSelectionChangeParams<Node<Affair>, Edge<Relation>>) => {
-            const currentSelectionIds = new Set(selection.nodes.map(node => node.id));
-            
+            const currentSelectionIds = new Set(
+                selection.nodes.map((node) => node.id)
+            );
+
             // 检查选择是否发生变化
-            const hasChanged = 
+            const hasChanged =
                 currentSelectionIds.size !== lastSelectionIds.current.size ||
-                Array.from(currentSelectionIds).some(id => !lastSelectionIds.current.has(id));
+                Array.from(currentSelectionIds).some(
+                    (id) => !lastSelectionIds.current.has(id)
+                );
 
             if (!hasChanged) return;
 
             if (selection.nodes.length > 0) {
-                const hadPreviousSelection = selectedNodesRef.current.length > 0;
-                
+                const hadPreviousSelection =
+                    selectedNodesRef.current.length > 0;
+
                 if (hadPreviousSelection) {
                     smoothCenterToNodes(selection.nodes, 1);
                 } else {
@@ -172,7 +182,7 @@ export function Graph({ onNodeSelect }: GraphParam) {
 
                 selectedNodesRef.current = selection.nodes;
                 lastSelectionIds.current = currentSelectionIds;
-                onNodeSelect(selection.nodes.map(node => node.data));
+                onNodeSelect(selection.nodes.map((node) => node.data));
             } else {
                 selectedNodesRef.current = [];
                 lastSelectionIds.current = new Set();
@@ -245,24 +255,26 @@ export function Graph({ onNodeSelect }: GraphParam) {
 
     return (
         <>
-            <div className="w-full h-full">
-                <ReactFlow
-                    nodes={nodes}
-                    edges={edges}
-                    nodeTypes={nodeTypes}
-                    edgeTypes={edgeTypes}
-                    onNodesChange={onNodesChange}
-                    onEdgesChange={onEdgesChange}
-                    onConnect={onConnect}
-                    onSelectionChange={onSelectionChange}
-                    onEdgeDoubleClick={onEdgeDoubleClick}
-                    onPaneContextMenu={handleRightClick}
-                    selectNodesOnDrag={false}
-                >
-                    <Background />
-                    <Controls></Controls>
-                </ReactFlow>
-            </div>
+            <SmoothCenterContext.Provider value={{ smoothCenterToNodes }}>
+                <div className="w-full h-full">
+                    <ReactFlow
+                        nodes={nodes}
+                        edges={edges}
+                        nodeTypes={nodeTypes}
+                        edgeTypes={edgeTypes}
+                        onNodesChange={onNodesChange}
+                        onEdgesChange={onEdgesChange}
+                        onConnect={onConnect}
+                        onSelectionChange={onSelectionChange}
+                        onEdgeDoubleClick={onEdgeDoubleClick}
+                        onPaneContextMenu={handleRightClick}
+                        selectNodesOnDrag={false}
+                    >
+                        <Background />
+                        <Controls></Controls>
+                    </ReactFlow>
+                </div>
+            </SmoothCenterContext.Provider>
         </>
     );
 }

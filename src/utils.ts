@@ -10,6 +10,7 @@ export function emptyAffair(): Affair {
         personIds: [],
         musicIds: [],
         timeTagIds: [],
+        edited: false,
     };
 }
 

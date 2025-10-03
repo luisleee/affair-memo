@@ -10,6 +10,7 @@ import {
 import type { Affair, Relation } from "./types";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import ReactDOM from "react-dom";
+import { useSmoothCenter } from "./hooks/useSmoothCenter";
 
 function labelForRelationType(type: Relation["type"]) {
     switch (type) {
@@ -60,7 +61,7 @@ function calculateEdgeOffset(
     edges: Edge<Relation>[],
     currentEdgeId: string,
     sourceNodeId: string,
-    targetNodeId: string,
+    targetNodeId: string
 ) {
     // 获取与源handle相关的所有边（包括作为源或目标的情况）
     const matchSource = (nodeId: string) => {
@@ -87,11 +88,11 @@ function calculateEdgeOffset(
 
         // 按ID排序确保一致的偏移
         relatedEdges.sort((a, b) => a.id.localeCompare(b.id));
-        
+
         const currentIndex = relatedEdges.findIndex(
             (edge) => edge.id === currentEdgeId
         );
-        
+
         if (currentIndex === -1) {
             return 0;
         }
@@ -105,8 +106,14 @@ function calculateEdgeOffset(
     const sourceRelatedEdges = matchSource(sourceNodeId);
     const targetRelatedEdges = matchTarget(targetNodeId);
 
-    const sourceOffset = calculateOffsetForHandle(sourceRelatedEdges, currentEdgeId);
-    const targetOffset = calculateOffsetForHandle(targetRelatedEdges, currentEdgeId);
+    const sourceOffset = calculateOffsetForHandle(
+        sourceRelatedEdges,
+        currentEdgeId
+    );
+    const targetOffset = calculateOffsetForHandle(
+        targetRelatedEdges,
+        currentEdgeId
+    );
 
     return {
         sourceOffset,
@@ -148,10 +155,10 @@ export function RelationEdge({
     const relevantEdgeData = edges
         .filter(
             (edge) =>
-                (edge.source === source ) ||
-                (edge.target === target ) ||
-                (edge.source === target ) ||
-                (edge.target === source )
+                edge.source === source ||
+                edge.target === target ||
+                edge.source === target ||
+                edge.target === source
         )
         .map(
             (e) =>
@@ -159,21 +166,10 @@ export function RelationEdge({
         )
         .join("|");
     const { sourceOffset, targetOffset } = useMemo(() => {
-        return calculateEdgeOffset(
-            edges,
-            id,
-            source,
-            target
-        );
+        return calculateEdgeOffset(edges, id, source, target);
         // update when relevant edges change
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        getEdges,
-        id,
-        source,
-        target,
-        relevantEdgeData,
-    ]);
+    }, [getEdges, id, source, target, relevantEdgeData]);
 
     // 应用偏移后的坐标
     const adjustedSource = applyOffset(
@@ -401,6 +397,7 @@ export function RelationEdge({
                         handleAction={handleAction}
                         flowPosition={menuPosition}
                         t={data!.type}
+                        rel={data!}
                     />,
                     document.body
                 )}
@@ -412,16 +409,20 @@ function Menu({
     handleAction,
     flowPosition,
     t,
+    rel
 }: {
     t: Relation["type"];
     handleAction: (action: Relation["type"] | "delete") => void;
     flowPosition: XYPosition;
+    rel:Relation;
 }) {
-    const { flowToScreenPosition } = useReactFlow<
+    const { flowToScreenPosition, getNode } = useReactFlow<
         RFNode<Affair>,
         Edge<Relation>
     >();
     useViewport();
+
+    const smoothCenter = useSmoothCenter();
 
     return (
         <div
@@ -454,6 +455,25 @@ function Menu({
             >
                 设为一般关联
             </div>
+
+            <div
+                className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm text-gray-800"
+                onClick={() => {
+                    smoothCenter([getNode(rel.source)!], 1);
+                }}
+            >
+                转到上游
+            </div>
+
+            <div
+                className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm text-gray-800"
+                onClick={() => {
+                    smoothCenter([getNode(rel.target)!], 1);
+                }}
+            >
+                转到下游
+            </div>
+
             <div className="border-t border-gray-200 my-1"></div>
             <div
                 className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm text-red-800"
